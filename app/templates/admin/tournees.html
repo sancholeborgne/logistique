@@ -1,0 +1,15 @@
+{% extends "admin/base.html" %}
+
+{% block page_title %}Tournées{% endblock %}
+{% block page_title_desktop %}Tournées{% endblock %}
+
+{% block content %}
+<script>
+    // Rediriger vers la page de planification par défaut
+    window.location.href = "{{ url_for('admin.planification_tournees') }}";
+</script>
+<div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+    <p class="text-gray-600">Redirection vers la planification...</p>
+</div>
+{% endblock %}
+

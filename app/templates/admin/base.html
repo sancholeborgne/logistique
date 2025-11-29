@@ -1,0 +1,400 @@
+{% extends "base.html" %}
+
+{% block body %}
+    <div class="flex min-h-screen bg-gray-50" x-data="{ sidebarOpen: false, gestionMenuOpen: {% if 'gestion' in request.endpoint %}true{% else %}false{% endif %}, livraisonMenuOpen: {% if 'destinations_recurrentes' in request.endpoint or 'saisie_rapide' in request.endpoint or 'voir_points' in request.endpoint %}true{% else %}false{% endif %}, tourneesMenuOpen: {% if 'tournees' in request.endpoint %}true{% else %}false{% endif %} }">
+    <!-- Sidebar Desktop -->
+    <aside class="hidden md:flex md:flex-shrink-0">
+        <div class="flex flex-col w-64 bg-white border-r border-gray-200">
+            <!-- Logo -->
+            <div class="flex items-center justify-center h-16 px-4 bg-gradient-to-r from-green-500 to-green-600">
+                <i class="fas fa-truck text-white text-2xl mr-2"></i>
+                <span class="text-white font-bold text-lg">Logistique</span>
+            </div>
+            
+            <!-- Navigation -->
+            <nav class="flex-1 px-4 py-6 space-y-2">
+                <a href="{{ url_for('admin.dashboard') }}" 
+                   class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if request.endpoint == 'admin.dashboard' %}bg-green-50 text-green-600 font-semibold{% endif %}">
+                    <i class="fas fa-chart-line w-5 mr-3"></i>
+                    <span>Dashboard</span>
+                </a>
+                
+                <!-- Menu Livraison avec sous-menu -->
+                <div>
+                    <button @click="livraisonMenuOpen = !livraisonMenuOpen" 
+                            class="w-full flex items-center justify-between px-4 py-3 text-gray-700 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if 'destinations_recurrentes' in request.endpoint or 'saisie_rapide' in request.endpoint or 'voir_points' in request.endpoint %}bg-green-50 text-green-600 font-semibold{% endif %}">
+                        <div class="flex items-center">
+                            <i class="fas fa-map-marker-alt w-5 mr-3"></i>
+                            <span>Livraison</span>
+                        </div>
+                        <i class="fas fa-chevron-down text-xs transition-transform" :class="{'rotate-180': livraisonMenuOpen}"></i>
+                    </button>
+                    <div x-show="livraisonMenuOpen" 
+                         x-transition:enter="transition ease-out duration-100"
+                         x-transition:enter-start="opacity-0 transform -translate-y-2"
+                         x-transition:enter-end="opacity-100 transform translate-y-0"
+                         x-transition:leave="transition ease-in duration-75"
+                         x-transition:leave-start="opacity-100 transform translate-y-0"
+                         x-transition:leave-end="opacity-0 transform -translate-y-2"
+                         class="ml-8 mt-2 space-y-1">
+                        <a href="{{ url_for('admin.destinations_recurrentes') }}" 
+                           class="flex items-center px-4 py-2 text-sm text-gray-600 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if request.endpoint == 'admin.destinations_recurrentes' %}bg-green-50 text-green-600 font-semibold{% endif %}">
+                            <i class="fas fa-database w-4 mr-2"></i>
+                            <span>Destinations Récurrentes</span>
+                        </a>
+                        <a href="{{ url_for('admin.saisie_rapide') }}" 
+                           class="flex items-center px-4 py-2 text-sm text-gray-600 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if request.endpoint == 'admin.saisie_rapide' %}bg-green-50 text-green-600 font-semibold{% endif %}">
+                            <i class="fas fa-rocket w-4 mr-2"></i>
+                            <span>Saisie Rapide</span>
+                        </a>
+                        <a href="{{ url_for('admin.voir_points') }}" 
+                           class="flex items-center px-4 py-2 text-sm text-gray-600 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if request.endpoint == 'admin.voir_points' %}bg-green-50 text-green-600 font-semibold{% endif %}">
+                            <i class="fas fa-list w-4 mr-2"></i>
+                            <span>Voir les Points</span>
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- Menu Tournées avec sous-menu -->
+                <div>
+                    <button @click="tourneesMenuOpen = !tourneesMenuOpen" 
+                            class="w-full flex items-center justify-between px-4 py-3 text-gray-700 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if 'tournees' in request.endpoint %}bg-green-50 text-green-600 font-semibold{% endif %}">
+                        <div class="flex items-center">
+                            <i class="fas fa-route w-5 mr-3"></i>
+                            <span>Tournées</span>
+                        </div>
+                        <i class="fas fa-chevron-down text-xs transition-transform" :class="{'rotate-180': tourneesMenuOpen}"></i>
+                    </button>
+                    <div x-show="tourneesMenuOpen" 
+                         x-transition:enter="transition ease-out duration-100"
+                         x-transition:enter-start="opacity-0 transform -translate-y-2"
+                         x-transition:enter-end="opacity-100 transform translate-y-0"
+                         x-transition:leave="transition ease-in duration-75"
+                         x-transition:leave-start="opacity-100 transform translate-y-0"
+                         x-transition:leave-end="opacity-0 transform -translate-y-2"
+                         class="ml-8 mt-2 space-y-1">
+                        <a href="{{ url_for('admin.planification_tournees') }}" 
+                           class="flex items-center px-4 py-2 text-sm text-gray-600 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if request.endpoint == 'admin.planification_tournees' %}bg-green-50 text-green-600 font-semibold{% endif %}">
+                            <i class="fas fa-map-marked-alt w-4 mr-2"></i>
+                            <span>Planification</span>
+                        </a>
+                        <a href="{{ url_for('admin.suivi_tournees') }}" 
+                           class="flex items-center px-4 py-2 text-sm text-gray-600 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if request.endpoint == 'admin.suivi_tournees' %}bg-green-50 text-green-600 font-semibold{% endif %}">
+                            <i class="fas fa-clipboard-list w-4 mr-2"></i>
+                            <span>Suivi</span>
+                        </a>
+                    </div>
+                </div>
+                
+                <a href="{{ url_for('admin.clients') }}" 
+                   class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if request.endpoint == 'admin.clients' %}bg-green-50 text-green-600 font-semibold{% endif %}">
+                    <i class="fas fa-users w-5 mr-3"></i>
+                    <span>Clients</span>
+                </a>
+                
+                <!-- Menu Gestion avec sous-menu -->
+                <div>
+                    <button @click="gestionMenuOpen = !gestionMenuOpen" 
+                            class="w-full flex items-center justify-between px-4 py-3 text-gray-700 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if 'gestion' in request.endpoint %}bg-green-50 text-green-600 font-semibold{% endif %}">
+                        <div class="flex items-center">
+                            <i class="fas fa-cog w-5 mr-3"></i>
+                            <span>Gestion</span>
+                        </div>
+                        <i class="fas fa-chevron-down text-xs transition-transform" :class="{'rotate-180': gestionMenuOpen}"></i>
+                    </button>
+                    <div x-show="gestionMenuOpen" 
+                         x-transition:enter="transition ease-out duration-100"
+                         x-transition:enter-start="opacity-0 transform -translate-y-2"
+                         x-transition:enter-end="opacity-100 transform translate-y-0"
+                         x-transition:leave="transition ease-in duration-75"
+                         x-transition:leave-start="opacity-100 transform translate-y-0"
+                         x-transition:leave-end="opacity-0 transform -translate-y-2"
+                         class="ml-8 mt-2 space-y-1">
+                        <a href="{{ url_for('gestion.chauffeurs') }}" 
+                           class="flex items-center px-4 py-2 text-sm text-gray-600 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if request.endpoint == 'gestion.chauffeurs' or request.endpoint == 'gestion.ajouter_chauffeur' or request.endpoint == 'gestion.modifier_chauffeur' %}bg-green-50 text-green-600 font-semibold{% endif %}">
+                            <i class="fas fa-user-tie w-4 mr-2"></i>
+                            <span>Chauffeurs</span>
+                        </a>
+                        <a href="{{ url_for('gestion.users') }}" 
+                           class="flex items-center px-4 py-2 text-sm text-gray-600 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if request.endpoint == 'gestion.users' %}bg-green-50 text-green-600 font-semibold{% endif %}">
+                            <i class="fas fa-users-cog w-4 mr-2"></i>
+                            <span>Users</span>
+                        </a>
+                        <a href="{{ url_for('gestion.vehicules') }}" 
+                           class="flex items-center px-4 py-2 text-sm text-gray-600 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if request.endpoint == 'gestion.vehicules' %}bg-green-50 text-green-600 font-semibold{% endif %}">
+                            <i class="fas fa-car w-4 mr-2"></i>
+                            <span>Véhicules</span>
+                        </a>
+                    </div>
+                </div>
+            </nav>
+            
+            <!-- User section -->
+            <div class="p-4 border-t border-gray-200">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <div class="h-10 w-10 rounded-full bg-green-500 flex items-center justify-center">
+                                <i class="fas fa-user text-white"></i>
+                            </div>
+                        </div>
+                        <div class="ml-3">
+                            <p class="text-sm font-medium text-gray-700">{% if current_user.is_authenticated %}{{ current_user.email }}{% else %}Admin{% endif %}</p>
+                            <p class="text-xs text-gray-500">Administrateur</p>
+                        </div>
+                    </div>
+                </div>
+                {% if current_user.is_authenticated %}
+                <a href="{{ url_for('auth.logout') }}" 
+                   class="w-full flex items-center justify-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
+                    <i class="fas fa-sign-out-alt mr-2"></i>
+                    <span>Déconnexion</span>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </aside>
+    
+    <!-- Sidebar Mobile (Overlay) -->
+    <div x-show="sidebarOpen" 
+         x-transition:enter="transition-opacity ease-linear duration-300"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition-opacity ease-linear duration-300"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
+         class="fixed inset-0 z-40 bg-gray-600 bg-opacity-75 md:hidden"
+         @click="sidebarOpen = false">
+    </div>
+    
+    <!-- Sidebar Mobile (Menu) -->
+    <aside x-show="sidebarOpen"
+            x-transition:enter="transition ease-in-out duration-300 transform"
+            x-transition:enter-start="-translate-x-full"
+            x-transition:enter-end="translate-x-0"
+            x-transition:leave="transition ease-in-out duration-300 transform"
+            x-transition:leave-start="translate-x-0"
+            x-transition:leave-end="-translate-x-full"
+            class="fixed inset-y-0 left-0 z-50 w-64 bg-white md:hidden">
+        <div class="flex flex-col h-full">
+            <!-- Logo -->
+            <div class="flex items-center justify-between h-16 px-4 bg-gradient-to-r from-green-500 to-green-600">
+                <div class="flex items-center">
+                    <i class="fas fa-truck text-white text-2xl mr-2"></i>
+                    <span class="text-white font-bold text-lg">Logistique</span>
+                </div>
+                <button @click="sidebarOpen = false" class="text-white">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <!-- Navigation -->
+            <nav class="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
+                <a href="{{ url_for('admin.dashboard') }}" 
+                   class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if request.endpoint == 'admin.dashboard' %}bg-green-50 text-green-600 font-semibold{% endif %}"
+                   @click="sidebarOpen = false">
+                    <i class="fas fa-chart-line w-5 mr-3"></i>
+                    <span>Dashboard</span>
+                </a>
+                
+                <!-- Menu Livraison avec sous-menu (Mobile) -->
+                <div>
+                    <button @click="livraisonMenuOpen = !livraisonMenuOpen" 
+                            class="w-full flex items-center justify-between px-4 py-3 text-gray-700 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if 'destinations_recurrentes' in request.endpoint or 'saisie_rapide' in request.endpoint or 'voir_points' in request.endpoint %}bg-green-50 text-green-600 font-semibold{% endif %}">
+                        <div class="flex items-center">
+                            <i class="fas fa-map-marker-alt w-5 mr-3"></i>
+                            <span>Livraison</span>
+                        </div>
+                        <i class="fas fa-chevron-down text-xs transition-transform" :class="{'rotate-180': livraisonMenuOpen}"></i>
+                    </button>
+                    <div x-show="livraisonMenuOpen" 
+                         x-transition:enter="transition ease-out duration-100"
+                         x-transition:enter-start="opacity-0 transform -translate-y-2"
+                         x-transition:enter-end="opacity-100 transform translate-y-0"
+                         x-transition:leave="transition ease-in duration-75"
+                         x-transition:leave-start="opacity-100 transform translate-y-0"
+                         x-transition:leave-end="opacity-0 transform -translate-y-2"
+                         class="ml-8 mt-2 space-y-1">
+                        <a href="{{ url_for('admin.destinations_recurrentes') }}" 
+                           class="flex items-center px-4 py-2 text-sm text-gray-600 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if request.endpoint == 'admin.destinations_recurrentes' %}bg-green-50 text-green-600 font-semibold{% endif %}"
+                           @click="sidebarOpen = false">
+                            <i class="fas fa-database w-4 mr-2"></i>
+                            <span>Destinations Récurrentes</span>
+                        </a>
+                        <a href="{{ url_for('admin.saisie_rapide') }}" 
+                           class="flex items-center px-4 py-2 text-sm text-gray-600 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if request.endpoint == 'admin.saisie_rapide' %}bg-green-50 text-green-600 font-semibold{% endif %}"
+                           @click="sidebarOpen = false">
+                            <i class="fas fa-rocket w-4 mr-2"></i>
+                            <span>Saisie Rapide</span>
+                        </a>
+                        <a href="{{ url_for('admin.voir_points') }}" 
+                           class="flex items-center px-4 py-2 text-sm text-gray-600 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if request.endpoint == 'admin.voir_points' %}bg-green-50 text-green-600 font-semibold{% endif %}"
+                           @click="sidebarOpen = false">
+                            <i class="fas fa-list w-4 mr-2"></i>
+                            <span>Voir les Points</span>
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- Menu Tournées avec sous-menu (Mobile) -->
+                <div>
+                    <button @click="tourneesMenuOpen = !tourneesMenuOpen" 
+                            class="w-full flex items-center justify-between px-4 py-3 text-gray-700 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if 'tournees' in request.endpoint %}bg-green-50 text-green-600 font-semibold{% endif %}">
+                        <div class="flex items-center">
+                            <i class="fas fa-route w-5 mr-3"></i>
+                            <span>Tournées</span>
+                        </div>
+                        <i class="fas fa-chevron-down text-xs transition-transform" :class="{'rotate-180': tourneesMenuOpen}"></i>
+                    </button>
+                    <div x-show="tourneesMenuOpen" 
+                         x-transition:enter="transition ease-out duration-100"
+                         x-transition:enter-start="opacity-0 transform -translate-y-2"
+                         x-transition:enter-end="opacity-100 transform translate-y-0"
+                         x-transition:leave="transition ease-in duration-75"
+                         x-transition:leave-start="opacity-100 transform translate-y-0"
+                         x-transition:leave-end="opacity-0 transform -translate-y-2"
+                         class="ml-8 mt-2 space-y-1">
+                        <a href="{{ url_for('admin.planification_tournees') }}" 
+                           class="flex items-center px-4 py-2 text-sm text-gray-600 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if request.endpoint == 'admin.planification_tournees' %}bg-green-50 text-green-600 font-semibold{% endif %}"
+                           @click="sidebarOpen = false">
+                            <i class="fas fa-map-marked-alt w-4 mr-2"></i>
+                            <span>Planification</span>
+                        </a>
+                        <a href="{{ url_for('admin.suivi_tournees') }}" 
+                           class="flex items-center px-4 py-2 text-sm text-gray-600 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if request.endpoint == 'admin.suivi_tournees' %}bg-green-50 text-green-600 font-semibold{% endif %}"
+                           @click="sidebarOpen = false">
+                            <i class="fas fa-clipboard-list w-4 mr-2"></i>
+                            <span>Suivi</span>
+                        </a>
+                    </div>
+                </div>
+                
+                <a href="{{ url_for('admin.clients') }}" 
+                   class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if request.endpoint == 'admin.clients' %}bg-green-50 text-green-600 font-semibold{% endif %}"
+                   @click="sidebarOpen = false">
+                    <i class="fas fa-users w-5 mr-3"></i>
+                    <span>Clients</span>
+                </a>
+                
+                <!-- Menu Gestion avec sous-menu (Mobile) -->
+                <div>
+                    <button @click="gestionMenuOpen = !gestionMenuOpen" 
+                            class="w-full flex items-center justify-between px-4 py-3 text-gray-700 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if 'gestion' in request.endpoint %}bg-green-50 text-green-600 font-semibold{% endif %}">
+                        <div class="flex items-center">
+                            <i class="fas fa-cog w-5 mr-3"></i>
+                            <span>Gestion</span>
+                        </div>
+                        <i class="fas fa-chevron-down text-xs transition-transform" :class="{'rotate-180': gestionMenuOpen}"></i>
+                    </button>
+                    <div x-show="gestionMenuOpen" 
+                         x-transition:enter="transition ease-out duration-100"
+                         x-transition:enter-start="opacity-0 transform -translate-y-2"
+                         x-transition:enter-end="opacity-100 transform translate-y-0"
+                         x-transition:leave="transition ease-in duration-75"
+                         x-transition:leave-start="opacity-100 transform translate-y-0"
+                         x-transition:leave-end="opacity-0 transform -translate-y-2"
+                         class="ml-8 mt-2 space-y-1">
+                        <a href="{{ url_for('gestion.chauffeurs') }}" 
+                           class="flex items-center px-4 py-2 text-sm text-gray-600 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if request.endpoint == 'gestion.chauffeurs' or request.endpoint == 'gestion.ajouter_chauffeur' or request.endpoint == 'gestion.modifier_chauffeur' %}bg-green-50 text-green-600 font-semibold{% endif %}"
+                           @click="sidebarOpen = false">
+                            <i class="fas fa-user-tie w-4 mr-2"></i>
+                            <span>Chauffeurs</span>
+                        </a>
+                        <a href="{{ url_for('gestion.users') }}" 
+                           class="flex items-center px-4 py-2 text-sm text-gray-600 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if request.endpoint == 'gestion.users' %}bg-green-50 text-green-600 font-semibold{% endif %}"
+                           @click="sidebarOpen = false">
+                            <i class="fas fa-users-cog w-4 mr-2"></i>
+                            <span>Users</span>
+                        </a>
+                        <a href="{{ url_for('gestion.vehicules') }}" 
+                           class="flex items-center px-4 py-2 text-sm text-gray-600 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors {% if request.endpoint == 'gestion.vehicules' %}bg-green-50 text-green-600 font-semibold{% endif %}"
+                           @click="sidebarOpen = false">
+                            <i class="fas fa-car w-4 mr-2"></i>
+                            <span>Véhicules</span>
+                        </a>
+                    </div>
+                </div>
+            </nav>
+            
+            <!-- User section -->
+            <div class="p-4 border-t border-gray-200">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <div class="h-10 w-10 rounded-full bg-green-500 flex items-center justify-center">
+                                <i class="fas fa-user text-white"></i>
+                            </div>
+                        </div>
+                        <div class="ml-3">
+                            <p class="text-sm font-medium text-gray-700">{% if current_user.is_authenticated %}{{ current_user.email }}{% else %}Admin{% endif %}</p>
+                            <p class="text-xs text-gray-500">Administrateur</p>
+                        </div>
+                    </div>
+                </div>
+                {% if current_user.is_authenticated %}
+                <a href="{{ url_for('auth.logout') }}" 
+                   class="w-full flex items-center justify-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+                   @click="sidebarOpen = false">
+                    <i class="fas fa-sign-out-alt mr-2"></i>
+                    <span>Déconnexion</span>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </aside>
+    
+    <!-- Main Content -->
+    <div class="flex flex-col flex-1 overflow-hidden">
+        <!-- Header Mobile -->
+        <header class="md:hidden bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between">
+            <button @click="sidebarOpen = true" class="text-gray-600">
+                <i class="fas fa-bars text-xl"></i>
+            </button>
+            <h1 class="text-lg font-semibold text-gray-800">{% block page_title %}Dashboard{% endblock %}</h1>
+            <div class="w-8"></div> <!-- Spacer pour centrer le titre -->
+        </header>
+        
+        <!-- Header Desktop -->
+        <header class="hidden md:flex bg-white border-b border-gray-200 px-6 py-4 items-center justify-between">
+            <h1 class="text-2xl font-semibold text-gray-800">{% block page_title_desktop %}{% endblock %}</h1>
+            <div class="flex items-center space-x-4">
+                <button class="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors">
+                    <i class="fas fa-bell"></i>
+                </button>
+            </div>
+        </header>
+        
+        <!-- Page Content -->
+        <main class="flex-1 overflow-y-auto p-4 md:p-6">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    
+    <!-- Bottom Navigation Mobile -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-4 py-2 z-30">
+        <div class="flex justify-around">
+            <a href="{{ url_for('admin.dashboard') }}" 
+               class="flex flex-col items-center py-2 px-4 text-xs {% if request.endpoint == 'admin.dashboard' %}text-green-600{% else %}text-gray-600{% endif %}">
+                <i class="fas fa-chart-line text-lg mb-1"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="{{ url_for('admin.destinations_recurrentes') }}" 
+               class="flex flex-col items-center py-2 px-4 text-xs {% if 'destinations_recurrentes' in request.endpoint or 'saisie_rapide' in request.endpoint or 'voir_points' in request.endpoint %}text-green-600{% else %}text-gray-600{% endif %}">
+                <i class="fas fa-map-marker-alt text-lg mb-1"></i>
+                <span>Livraison</span>
+            </a>
+            <a href="{{ url_for('admin.tournees') }}" 
+               class="flex flex-col items-center py-2 px-4 text-xs {% if 'tournees' in request.endpoint %}text-green-600{% else %}text-gray-600{% endif %}">
+                <i class="fas fa-route text-lg mb-1"></i>
+                <span>Tournées</span>
+            </a>
+            <a href="{{ url_for('admin.clients') }}" 
+               class="flex flex-col items-center py-2 px-4 text-xs {% if request.endpoint == 'admin.clients' %}text-green-600{% else %}text-gray-600{% endif %}">
+                <i class="fas fa-users text-lg mb-1"></i>
+                <span>Clients</span>
+            </a>
+        </div>
+    </nav>
+</div>
+{% endblock %}
+

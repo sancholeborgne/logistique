@@ -1,0 +1,783 @@
+{% extends "admin/base.html" %}
+
+{% block page_title %}Planification Tournées{% endblock %}
+{% block page_title_desktop %}Planification Tournées{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<div x-data="planificationManager()" x-init="init()" class="space-y-6 pb-32 md:pb-6">
+    
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-green-50 to-emerald-50 rounded-2xl p-6 mb-6 border border-green-100">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 bg-gradient-to-br from-green-400 to-emerald-500 rounded-xl flex items-center justify-center shadow-lg">
+                    <i class="fas fa-map-marked-alt text-white text-2xl"></i>
+                </div>
+                <div>
+                    <h2 class="text-2xl font-bold text-green-700">Planification des Tournées</h2>
+                    <p class="text-green-600 text-sm">Géocodage automatique et création intelligente de tournées optimisées</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Filtres et actions -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+        <div class="flex flex-col md:flex-row md:items-center gap-4">
+            <div class="flex items-center gap-3 bg-green-50 rounded-lg px-4 py-2">
+                <i class="fas fa-calendar text-green-600"></i>
+                <label class="text-sm font-medium text-gray-700">Date :</label>
+                <input type="date" x-model="selectedDate" @change="loadData()"
+                       class="border-none bg-transparent outline-none text-gray-800 font-medium">
+            </div>
+            <div class="flex-1"></div>
+            <div class="flex flex-wrap gap-2">
+                <button @click="geocodeAllPoints()" 
+                        :disabled="geocodingInProgress"
+                        :class="geocodingInProgress ? 'opacity-50 cursor-not-allowed' : ''"
+                        class="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors text-sm">
+                    <i class="fas fa-map-marker-alt mr-2"></i>
+                    <span x-text="geocodingInProgress ? 'Géocodage...' : 'Géocoder les adresses'"></span>
+                </button>
+                <button @click="optimizeTournees()" 
+                        :disabled="optimizingInProgress || unassignedPoints.length === 0"
+                        :class="(optimizingInProgress || unassignedPoints.length === 0) ? 'opacity-50 cursor-not-allowed' : ''"
+                        class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm">
+                    <i class="fas fa-magic mr-2"></i>
+                    <span x-text="optimizingInProgress ? 'Optimisation...' : 'Créer tournées optimisées'"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Conteneur principal : Carte + Liste -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Carte (2/3 de l'écran) -->
+        <div class="lg:col-span-2">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 relative" style="z-index: 1;">
+                <div id="map" class="w-full h-[600px] rounded-lg border border-gray-200" style="z-index: 1;"></div>
+            </div>
+        </div>
+        
+        <!-- Liste des points et tournées (1/3 de l'écran) -->
+        <div class="lg:col-span-1">
+            <!-- Onglets -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-4">
+                <div class="flex border-b border-gray-200">
+                    <button @click="activeTab = 'points'" 
+                            :class="activeTab === 'points' ? 'border-b-2 border-green-500 text-green-600' : 'text-gray-600'"
+                            class="flex-1 py-2 text-sm font-medium text-center">
+                        Points (<span x-text="unassignedPoints.length"></span>)
+                    </button>
+                    <button @click="activeTab = 'tournees'" 
+                            :class="activeTab === 'tournees' ? 'border-b-2 border-green-500 text-green-600' : 'text-gray-600'"
+                            class="flex-1 py-2 text-sm font-medium text-center">
+                        Tournées (<span x-text="tournees.length"></span>)
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Points disponibles -->
+            <div x-show="activeTab === 'points'" class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+                <div class="space-y-2 max-h-[500px] overflow-y-auto">
+                    <template x-for="point in unassignedPoints" :key="point.id">
+                        <div class="border border-gray-200 rounded-lg p-3 hover:bg-gray-50 cursor-pointer transition-colors"
+                             :class="selectedPoints.has(point.id) ? 'bg-green-50 border-green-500' : ''"
+                             @click="togglePoint(point.id)">
+                            <div class="flex items-start justify-between">
+                                <div class="flex-1">
+                                    <div class="font-semibold text-sm text-gray-800" x-text="point.reference"></div>
+                                    <div class="text-xs text-gray-600 mt-1" x-text="point.destination?.nom_destinataire || 'N/A'"></div>
+                                    <div class="flex items-center gap-3 mt-2 text-xs">
+                                        <span class="text-gray-600">
+                                            <i class="fas fa-weight-hanging mr-1"></i>
+                                            <span x-text="point.poids + ' kg'"></span>
+                                        </span>
+                                        <span class="text-gray-600">
+                                            <i class="fas fa-euro-sign mr-1"></i>
+                                            <span x-text="point.prix.toFixed(2) + ' €'"></span>
+                                        </span>
+                                    </div>
+                                    <template x-if="!point.latitude || !point.longitude">
+                                        <div class="mt-2 text-xs text-orange-600">
+                                            <i class="fas fa-exclamation-triangle mr-1"></i>
+                                            Adresse non géocodée
+                                        </div>
+                                    </template>
+                                </div>
+                                <div class="ml-2">
+                                    <input type="checkbox" 
+                                           :checked="selectedPoints.has(point.id)"
+                                           class="w-4 h-4 text-green-500 rounded border-gray-300">
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                    
+                    <div x-show="unassignedPoints.length === 0" class="text-center py-8 text-gray-500">
+                        <i class="fas fa-map-marker-alt text-3xl mb-2"></i>
+                        <p>Aucun point disponible</p>
+                    </div>
+                </div>
+                
+                <div class="mt-4 pt-4 border-t border-gray-200">
+                    <div class="text-sm text-gray-600 mb-2">
+                        <span x-text="selectedPoints.size"></span> point(s) sélectionné(s)
+                    </div>
+                    <button @click="createTournee()" 
+                            :disabled="selectedPoints.size === 0"
+                            :class="selectedPoints.size === 0 ? 'opacity-50 cursor-not-allowed' : ''"
+                            class="w-full px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors">
+                        <i class="fas fa-plus mr-2"></i>
+                        Créer une tournée manuelle
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Tournées créées -->
+            <div x-show="activeTab === 'tournees'" class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+                <div class="space-y-3 max-h-[500px] overflow-y-auto">
+                    <template x-for="(tournee, index) in tournees" :key="tournee.id">
+                        <div class="border-2 rounded-lg p-3"
+                             :class="getTourneeColorClass(index)">
+                            <div class="flex items-start justify-between mb-2">
+                                <div class="flex-1">
+                                    <div class="font-semibold text-sm" x-text="tournee.nom"></div>
+                                    <div class="text-xs text-gray-600 mt-1">
+                                        <span x-text="tournee.nombre_points + ' points'"></span>
+                                        <span class="mx-2">•</span>
+                                        <span x-text="tournee.poids_total.toFixed(1) + ' kg'"></span>
+                                        <span class="mx-2">•</span>
+                                        <span x-text="tournee.prix_total.toFixed(2) + ' €'"></span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="w-4 h-4 rounded-full"
+                                         :style="'background-color: ' + getTourneeColor(index)"></div>
+                                    <button @click="deleteTournee(tournee.id)" 
+                                            class="p-1 hover:bg-gray-200 rounded transition-colors text-red-600">
+                                        <i class="fas fa-trash text-xs"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="text-xs text-gray-500">
+                                <i class="fas fa-route mr-1"></i>
+                                <span x-text="tournee.distance ? tournee.distance.toFixed(1) + ' km' : 'Distance en cours de calcul'"></span>
+                            </div>
+                        </div>
+                    </template>
+                    
+                    <div x-show="tournees.length === 0" class="text-center py-8 text-gray-500">
+                        <i class="fas fa-route text-3xl mb-2"></i>
+                        <p>Aucune tournée créée</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal création tournée -->
+    <div x-show="showCreateModal" 
+         x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition ease-in duration-150"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
+         style="z-index: 10000;"
+         class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4"
+         @click.self="showCreateModal = false">
+        <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto relative"
+             style="z-index: 10001;"
+             @click.stop>
+            <div class="p-6 border-b border-gray-200">
+                <h3 class="text-xl font-semibold text-gray-800">Créer une nouvelle tournée</h3>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Nom de la tournée</label>
+                    <input type="text" x-model="newTournee.nom" 
+                           placeholder="Ex: JEAN CHAPIN->ETS DELPLANCHE LAUBERYE"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Chauffeur</label>
+                    <select x-model="newTournee.chauffeur_id" 
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                        <option value="">Non assigné</option>
+                        <template x-for="chauffeur in chauffeurs" :key="chauffeur.id">
+                            <option :value="chauffeur.id" x-text="chauffeur.full_name"></option>
+                        </template>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Véhicule</label>
+                    <select x-model="newTournee.vehicule_id" 
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                        <option value="">Non assigné</option>
+                        <template x-for="vehicule in vehicules" :key="vehicule.id">
+                            <option :value="vehicule.id" x-text="vehicule.registration + ' - ' + vehicule.category"></option>
+                        </template>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Commentaire chauffeur</label>
+                    <textarea x-model="newTournee.commentaire_chauffeur" 
+                              placeholder="Instructions pour le chauffeur..."
+                              rows="3"
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"></textarea>
+                </div>
+                
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <div class="text-sm text-gray-600 mb-2">Résumé de la tournée</div>
+                    <div class="grid grid-cols-3 gap-4 text-sm">
+                        <div>
+                            <div class="text-gray-500">Points</div>
+                            <div class="font-semibold text-gray-800" x-text="selectedPoints.size"></div>
+                        </div>
+                        <div>
+                            <div class="text-gray-500">Poids total</div>
+                            <div class="font-semibold text-gray-800" x-text="selectedPointsWeight.toFixed(1) + ' kg'"></div>
+                        </div>
+                        <div>
+                            <div class="text-gray-500">Prix total</div>
+                            <div class="font-semibold text-gray-800" x-text="selectedPointsPrice.toFixed(2) + ' €'"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="p-6 border-t border-gray-200 flex justify-end gap-3">
+                <button @click="showCreateModal = false" 
+                        class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors">
+                    Annuler
+                </button>
+                <button @click="saveTournee()" 
+                        class="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors">
+                    Créer la tournée
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast notifications -->
+    <div x-show="toast.show" 
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0 translate-y-2"
+         x-transition:enter-end="opacity-100 translate-y-0"
+         x-transition:leave="transition ease-in duration-200"
+         x-transition:leave-start="opacity-100 translate-y-0"
+         x-transition:leave-end="opacity-0 translate-y-2"
+         :class="toast.type === 'success' ? 'bg-green-500' : 'bg-red-500'"
+         class="fixed bottom-24 md:bottom-6 right-6 px-6 py-4 rounded-xl text-white shadow-lg z-50 flex items-center gap-3">
+        <i :class="toast.type === 'success' ? 'fas fa-check-circle' : 'fas fa-exclamation-circle'"></i>
+        <span x-text="toast.message"></span>
+    </div>
+</div>
+
+<script>
+function planificationManager() {
+    return {
+        // États
+        selectedDate: new Date().toISOString().split('T')[0],
+        map: null,
+        markers: {},
+        routes: {}, // Routes entre les points pour chaque tournée
+        points: [],
+        unassignedPoints: [],
+        tournees: [],
+        selectedPoints: new Set(),
+        chauffeurs: [],
+        vehicules: [],
+        showCreateModal: false,
+        activeTab: 'points',
+        geocodingInProgress: false,
+        optimizingInProgress: false,
+        newTournee: {
+            nom: '',
+            chauffeur_id: '',
+            vehicule_id: '',
+            commentaire_chauffeur: ''
+        },
+        toast: {
+            show: false,
+            message: '',
+            type: 'success'
+        },
+        
+        // Couleurs pour les tournées
+        tourneeColors: [
+            '#3B82F6', // Bleu
+            '#10B981', // Vert
+            '#EF4444', // Rouge
+            '#F59E0B', // Orange
+            '#8B5CF6', // Violet
+            '#EC4899', // Rose
+            '#06B6D4', // Cyan
+            '#84CC16', // Lime
+        ],
+        
+        // Initialisation
+        async init() {
+            await this.loadChauffeurs();
+            await this.loadVehicules();
+            await this.initMap();
+            await this.loadData();
+        },
+        
+        // Charger toutes les données
+        async loadData() {
+            await this.loadPoints();
+            await this.loadTournees();
+            // Géocoder automatiquement les points non géocodés
+            const pointsToGeocode = this.unassignedPoints.filter(p => !p.latitude || !p.longitude);
+            if (pointsToGeocode.length > 0) {
+                await this.geocodeAllPoints();
+            }
+        },
+        
+        // Initialiser la carte Leaflet
+        initMap() {
+            // Centrer sur la France
+            this.map = L.map('map').setView([46.6034, 1.8883], 6);
+            
+            // Ajouter les tuiles OpenStreetMap
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(this.map);
+        },
+        
+        // Charger les points de livraison
+        async loadPoints() {
+            try {
+                const response = await fetch(`/admin/api/points-livraison?date=${this.selectedDate}&statut=non_assigné`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.points = data.points;
+                    this.unassignedPoints = data.points.filter(p => !p.tournee_id);
+                    this.updateMap();
+                }
+            } catch (error) {
+                console.error('Erreur chargement points:', error);
+                this.showToast('Erreur lors du chargement des points', 'error');
+            }
+        },
+        
+        // Charger les tournées
+        async loadTournees() {
+            try {
+                const response = await fetch(`/admin/api/tournees?date=${this.selectedDate}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.tournees = data.tournees;
+                    this.updateMap();
+                }
+            } catch (error) {
+                console.error('Erreur chargement tournées:', error);
+            }
+        },
+        
+        // Charger les chauffeurs
+        async loadChauffeurs() {
+            try {
+                const response = await fetch('/admin/api/chauffeurs');
+                const data = await response.json();
+                if (data.success) {
+                    this.chauffeurs = data.chauffeurs;
+                }
+            } catch (error) {
+                console.error('Erreur chargement chauffeurs:', error);
+            }
+        },
+        
+        // Charger les véhicules
+        async loadVehicules() {
+            try {
+                const response = await fetch('/admin/api/vehicules');
+                const data = await response.json();
+                if (data.success) {
+                    this.vehicules = data.vehicules;
+                }
+            } catch (error) {
+                console.error('Erreur chargement véhicules:', error);
+            }
+        },
+        
+        // Mettre à jour la carte avec les points et tournées
+        updateMap() {
+            // Supprimer les marqueurs et routes existants
+            Object.values(this.markers).forEach(marker => {
+                this.map.removeLayer(marker);
+            });
+            Object.values(this.routes).forEach(route => {
+                this.map.removeLayer(route);
+            });
+            this.markers = {};
+            this.routes = {};
+            
+            // Couleurs pour les tournées
+            const tourneeColorMap = {};
+            this.tournees.forEach((tournee, index) => {
+                tourneeColorMap[tournee.id] = this.getTourneeColor(index);
+            });
+            
+            // Ajouter les marqueurs des points non assignés
+            this.unassignedPoints.forEach(point => {
+                if (point.latitude && point.longitude) {
+                    const isSelected = this.selectedPoints.has(point.id);
+                    const color = isSelected ? '#10b981' : '#9CA3AF'; // Vert pour sélectionné, gris pour non sélectionné
+                    
+                    const marker = L.marker([point.latitude, point.longitude], {
+                        icon: L.divIcon({
+                            className: 'custom-marker',
+                            html: `<div style="background-color: ${color}; width: 20px; height: 20px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);"></div>`,
+                            iconSize: [20, 20]
+                        })
+                    }).addTo(this.map);
+                    
+                    marker.bindPopup(`
+                        <div class="p-2">
+                            <div class="font-semibold">${point.reference}</div>
+                            <div class="text-sm">${point.destination?.nom_destinataire || 'N/A'}</div>
+                            <div class="text-xs text-gray-600">${point.poids} kg - ${point.prix.toFixed(2)} €</div>
+                        </div>
+                    `);
+                    
+                    marker.on('click', () => {
+                        this.togglePoint(point.id);
+                    });
+                    
+                    this.markers[`point_${point.id}`] = marker;
+                }
+            });
+            
+            // Ajouter les marqueurs et routes des tournées
+            this.tournees.forEach((tournee, index) => {
+                const color = this.getTourneeColor(index);
+                const tourneePoints = tournee.points || [];
+                
+                // Filtrer les points avec coordonnées
+                const validPoints = tourneePoints.filter(p => p.latitude && p.longitude);
+                
+                if (validPoints.length > 0) {
+                    // Ajouter les marqueurs
+                    validPoints.forEach(point => {
+                        const marker = L.marker([point.latitude, point.longitude], {
+                            icon: L.divIcon({
+                                className: 'custom-marker',
+                                html: `<div style="background-color: ${color}; width: 24px; height: 24px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);"></div>`,
+                                iconSize: [24, 24]
+                            })
+                        }).addTo(this.map);
+                        
+                        marker.bindPopup(`
+                            <div class="p-2">
+                                <div class="font-semibold">${point.reference}</div>
+                                <div class="text-sm">${point.destination?.nom_destinataire || 'N/A'}</div>
+                                <div class="text-xs text-gray-600">${point.poids} kg - ${point.prix.toFixed(2)} €</div>
+                                <div class="text-xs mt-1 font-medium" style="color: ${color}">Tournée: ${tournee.nom}</div>
+                            </div>
+                        `);
+                        
+                        this.markers[`tournee_${tournee.id}_point_${point.id}`] = marker;
+                    });
+                    
+                    // Dessiner la route si au moins 2 points
+                    if (validPoints.length >= 2) {
+                        // Utiliser l'ordre des points si disponible
+                        const orderedPoints = tournee.ordre_points && tournee.ordre_points.length > 0
+                            ? tournee.ordre_points.map(id => validPoints.find(p => p.id === id)).filter(Boolean)
+                            : validPoints;
+                        
+                        // Si l'ordre n'est pas complet, utiliser tous les points
+                        if (orderedPoints.length < validPoints.length) {
+                            orderedPoints.push(...validPoints.filter(p => !orderedPoints.includes(p)));
+                        }
+                        
+                        const latlngs = orderedPoints.map(p => [p.latitude, p.longitude]);
+                        
+                        const polyline = L.polyline(latlngs, {
+                            color: color,
+                            weight: 4,
+                            opacity: 0.7
+                        }).addTo(this.map);
+                        
+                        this.routes[`tournee_${tournee.id}`] = polyline;
+                    }
+                }
+            });
+            
+            // Ajuster la vue pour voir tous les marqueurs
+            const allMarkers = Object.values(this.markers);
+            if (allMarkers.length > 0) {
+                const group = new L.featureGroup(allMarkers);
+                this.map.fitBounds(group.getBounds().pad(0.1));
+            }
+        },
+        
+        // Obtenir la couleur d'une tournée
+        getTourneeColor(index) {
+            return this.tourneeColors[index % this.tourneeColors.length];
+        },
+        
+        // Obtenir la classe CSS pour la couleur de la tournée
+        getTourneeColorClass(index) {
+            const colors = [
+                'border-blue-500 bg-blue-50',
+                'border-green-500 bg-green-50',
+                'border-red-500 bg-red-50',
+                'border-orange-500 bg-orange-50',
+                'border-purple-500 bg-purple-50',
+                'border-pink-500 bg-pink-50',
+                'border-cyan-500 bg-cyan-50',
+                'border-lime-500 bg-lime-50'
+            ];
+            return colors[index % colors.length];
+        },
+        
+        // Géocoder les adresses avec Nominatim
+        async geocodeAllPoints() {
+            this.geocodingInProgress = true;
+            this.showToast('Géocodage en cours... Cela peut prendre quelques instants.', 'success');
+            
+            // Récupérer les points non géocodés
+            const pointsToGeocode = this.unassignedPoints.filter(p => !p.latitude || !p.longitude);
+            
+            if (pointsToGeocode.length === 0) {
+                this.showToast('Tous les points sont déjà géocodés', 'success');
+                this.geocodingInProgress = false;
+                return;
+            }
+            
+            try {
+                const response = await fetch('/admin/api/geocode-batch', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        point_ids: pointsToGeocode.map(p => p.id)
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    const successCount = data.geocoded.length;
+                    const errorCount = data.errors.length;
+                    
+                    if (errorCount > 0) {
+                        let errorMessage = `${successCount} point(s) géocodé(s), ${errorCount} adresse(s) introuvable(s): `;
+                        const errorDetails = [];
+                        
+                        data.errors.forEach(error => {
+                            const reference = error.reference || `Point ${error.point_id}`;
+                            const address = error.address || 'Adresse inconnue';
+                            errorDetails.push(`${reference} (${address})`);
+                        });
+                        
+                        errorMessage += errorDetails.join('; ');
+                        
+                        if (errorMessage.length > 200) {
+                            this.showToast(`${successCount} point(s) géocodé(s), ${errorCount} adresse(s) introuvable(s)`, 'error');
+                            setTimeout(() => {
+                                alert(`Adresses introuvables:\n\n${errorDetails.join('\n')}`);
+                            }, 500);
+                        } else {
+                            this.showToast(errorMessage, 'error');
+                        }
+                    } else {
+                        this.showToast(`${successCount} point(s) géocodé(s) avec succès`, 'success');
+                    }
+                    
+                    await this.loadPoints();
+                    this.updateMap();
+                } else {
+                    this.showToast(data.error || 'Erreur lors du géocodage', 'error');
+                }
+            } catch (error) {
+                console.error('Erreur géocodage:', error);
+                this.showToast('Erreur lors du géocodage', 'error');
+            } finally {
+                this.geocodingInProgress = false;
+            }
+        },
+        
+        // Optimiser et créer les tournées automatiquement
+        async optimizeTournees() {
+            this.optimizingInProgress = true;
+            this.showToast('Optimisation en cours...', 'success');
+            
+            try {
+                const response = await fetch('/admin/api/tournees/optimize', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        date: this.selectedDate,
+                        max_weight: 1000, // 1 tonne
+                        max_distance: 250, // 250 km
+                        max_points: 20 // 20 points max
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.showToast(`${data.tournees.length} tournée(s) créée(s) automatiquement`, 'success');
+                    await this.loadData();
+                    this.activeTab = 'tournees';
+                } else {
+                    this.showToast(data.error || 'Erreur lors de l\'optimisation', 'error');
+                }
+            } catch (error) {
+                console.error('Erreur optimisation:', error);
+                this.showToast('Erreur lors de l\'optimisation', 'error');
+            } finally {
+                this.optimizingInProgress = false;
+            }
+        },
+        
+        // Toggle sélection d'un point
+        togglePoint(pointId) {
+            if (this.selectedPoints.has(pointId)) {
+                this.selectedPoints.delete(pointId);
+            } else {
+                this.selectedPoints.add(pointId);
+            }
+            this.updateMap();
+        },
+        
+        // Créer une tournée
+        createTournee() {
+            if (this.selectedPoints.size === 0) {
+                this.showToast('Veuillez sélectionner au moins un point', 'error');
+                return;
+            }
+            
+            // Générer un nom automatique si vide
+            if (!this.newTournee.nom) {
+                const firstPoint = this.unassignedPoints.find(p => this.selectedPoints.has(p.id));
+                if (firstPoint && firstPoint.destination) {
+                    this.newTournee.nom = `${firstPoint.destination.client_name}->${firstPoint.destination.nom_destinataire}`;
+                }
+            }
+            
+            this.showCreateModal = true;
+        },
+        
+        // Sauvegarder la tournée
+        async saveTournee() {
+            if (!this.newTournee.nom) {
+                this.showToast('Le nom de la tournée est obligatoire', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/admin/api/tournees', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        nom: this.newTournee.nom,
+                        date_tournee: this.selectedDate,
+                        chauffeur_id: this.newTournee.chauffeur_id || null,
+                        vehicule_id: this.newTournee.vehicule_id || null,
+                        commentaire_chauffeur: this.newTournee.commentaire_chauffeur || null,
+                        point_ids: Array.from(this.selectedPoints)
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.showToast('Tournée créée avec succès', 'success');
+                    this.showCreateModal = false;
+                    this.selectedPoints.clear();
+                    this.newTournee = {
+                        nom: '',
+                        chauffeur_id: '',
+                        vehicule_id: '',
+                        commentaire_chauffeur: ''
+                    };
+                    await this.loadData();
+                    this.activeTab = 'tournees';
+                } else {
+                    this.showToast(data.error || 'Erreur lors de la création', 'error');
+                }
+            } catch (error) {
+                console.error('Erreur création tournée:', error);
+                this.showToast('Erreur lors de la création de la tournée', 'error');
+            }
+        },
+        
+        // Supprimer une tournée
+        async deleteTournee(tourneeId) {
+            if (!confirm('Êtes-vous sûr de vouloir supprimer cette tournée ?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/admin/api/tournees/${tourneeId}`, {
+                    method: 'DELETE'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.showToast('Tournée supprimée avec succès', 'success');
+                    await this.loadData();
+                } else {
+                    this.showToast(data.error || 'Erreur lors de la suppression', 'error');
+                }
+            } catch (error) {
+                console.error('Erreur suppression tournée:', error);
+                this.showToast('Erreur lors de la suppression', 'error');
+            }
+        },
+        
+        // Calculer le poids total des points sélectionnés
+        get selectedPointsWeight() {
+            let total = 0;
+            this.unassignedPoints.forEach(p => {
+                if (this.selectedPoints.has(p.id)) {
+                    total += p.poids || 0;
+                }
+            });
+            return total;
+        },
+        
+        // Calculer le prix total des points sélectionnés
+        get selectedPointsPrice() {
+            let total = 0;
+            this.unassignedPoints.forEach(p => {
+                if (this.selectedPoints.has(p.id)) {
+                    total += p.prix || 0;
+                }
+            });
+            return total;
+        },
+        
+        // Afficher un toast
+        showToast(message, type = 'success') {
+            this.toast = { show: true, message, type };
+            setTimeout(() => {
+                this.toast.show = false;
+            }, 3000);
+        }
+    }
+}
+</script>
+
+<style>
+.custom-marker {
+    background: transparent;
+    border: none;
+}
+</style>
+{% endblock %}

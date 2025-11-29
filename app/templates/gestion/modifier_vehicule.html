@@ -1,0 +1,291 @@
+{% extends "gestion/base.html" %}
+
+{% block page_title %}Modifier véhicule{% endblock %}
+{% block page_title_desktop %}Modifier véhicule{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 md:p-8">
+        <h2 class="text-2xl font-bold text-gray-900 mb-6 text-center">Modifier véhicule</h2>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="mb-4 p-4 rounded-lg {% if category == 'error' %}bg-red-50 text-red-800 border border-red-200{% elif category == 'success' %}bg-green-50 text-green-800 border border-green-200{% else %}bg-blue-50 text-blue-800 border border-blue-200{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <form method="POST" enctype="multipart/form-data" class="space-y-6">
+            <!-- Informations générales -->
+            <div class="border-b border-gray-200 pb-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">Informations générales</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="registration" class="block text-sm font-medium text-gray-700 mb-2">
+                            Immatriculation :
+                        </label>
+                        <input type="text" 
+                               id="registration" 
+                               name="registration" 
+                               required
+                               value="{{ vehicle.registration }}"
+                               placeholder="Immatriculation"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                    </div>
+                    
+                    <div>
+                        <label for="category" class="block text-sm font-medium text-gray-700 mb-2">
+                            Catégorie :
+                        </label>
+                        <select id="category" 
+                                name="category" 
+                                required
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                            <option value="">Sélectionner une catégorie</option>
+                            <option value="VL" {% if vehicle.category == 'VL' %}selected{% endif %}>VL</option>
+                            <option value="PL" {% if vehicle.category == 'PL' %}selected{% endif %}>PL</option>
+                            <option value="autre" {% if vehicle.category == 'autre' %}selected{% endif %}>Autre</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label for="technical_inspection_file" class="block text-sm font-medium text-gray-700 mb-2">
+                            Contrôle technique :
+                        </label>
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-0">
+                            <input type="file" 
+                                   id="technical_inspection_file" 
+                                   name="technical_inspection_file"
+                                   accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
+                                   class="hidden"
+                                   onchange="updateFileName(this, 'technical_inspection_file_label')">
+                            <label for="technical_inspection_file" 
+                                   class="flex-1 flex items-center justify-center sm:justify-start px-4 py-2 border border-gray-300 rounded-lg sm:rounded-l-lg sm:rounded-r-none bg-white cursor-pointer hover:bg-gray-50 transition-colors text-sm">
+                                <i class="fas fa-file-upload mr-2 text-green-600"></i>
+                                <span id="technical_inspection_file_label">{% if vehicle.technical_inspection_file %}{{ vehicle.technical_inspection_file }}{% else %}Choisir un fichier{% endif %}</span>
+                            </label>
+                            <span class="px-4 py-2 bg-gray-100 border border-gray-300 sm:border-l-0 rounded-lg sm:rounded-r-lg text-sm text-gray-500 text-center sm:text-left">
+                                {% if vehicle.technical_inspection_file %}Fichier existant{% else %}Aucun fichier choisi{% endif %}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="technical_inspection_date" class="block text-sm font-medium text-gray-700 mb-2">
+                            Date du contrôle technique :
+                        </label>
+                        <div class="relative">
+                            <input type="date" 
+                                   id="technical_inspection_date" 
+                                   name="technical_inspection_date"
+                                   value="{{ vehicle.technical_inspection_date.strftime('%Y-%m-%d') if vehicle.technical_inspection_date else '' }}"
+                                   class="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                            <i class="fas fa-calendar absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm pointer-events-none"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Documents administratifs -->
+            <div class="space-y-6">
+                <h3 class="text-lg font-semibold text-gray-900">Documents administratifs</h3>
+                
+                <!-- FRC -->
+                <div>
+                    <label for="frc_file" class="block text-sm font-medium text-gray-700 mb-2">
+                        FRC :
+                    </label>
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-0">
+                        <input type="file" 
+                               id="frc_file" 
+                               name="frc_file"
+                               accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
+                               class="hidden"
+                               onchange="updateFileName(this, 'frc_file_label')">
+                        <label for="frc_file" 
+                               class="flex-1 flex items-center justify-center sm:justify-start px-4 py-2 border border-gray-300 rounded-lg sm:rounded-l-lg sm:rounded-r-none bg-white cursor-pointer hover:bg-gray-50 transition-colors text-sm">
+                            <i class="fas fa-file-upload mr-2 text-green-600"></i>
+                            <span id="frc_file_label">{% if vehicle.frc_file %}{{ vehicle.frc_file }}{% else %}Choisir un fichier{% endif %}</span>
+                        </label>
+                        <span class="px-4 py-2 bg-gray-100 border border-gray-300 sm:border-l-0 rounded-lg sm:rounded-r-lg text-sm text-gray-500 text-center sm:text-left">
+                            {% if vehicle.frc_file %}Fichier existant{% else %}Aucun fichier choisi{% endif %}
+                        </span>
+                    </div>
+                </div>
+                
+                <!-- Contrat de location -->
+                <div>
+                    <label for="lease_contract_file" class="block text-sm font-medium text-gray-700 mb-2">
+                        Contrat de location :
+                    </label>
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-0">
+                        <input type="file" 
+                               id="lease_contract_file" 
+                               name="lease_contract_file"
+                               accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
+                               class="hidden"
+                               onchange="updateFileName(this, 'lease_contract_file_label')">
+                        <label for="lease_contract_file" 
+                               class="flex-1 flex items-center justify-center sm:justify-start px-4 py-2 border border-gray-300 rounded-lg sm:rounded-l-lg sm:rounded-r-none bg-white cursor-pointer hover:bg-gray-50 transition-colors text-sm">
+                            <i class="fas fa-file-upload mr-2 text-green-600"></i>
+                            <span id="lease_contract_file_label">{% if vehicle.lease_contract_file %}{{ vehicle.lease_contract_file }}{% else %}Choisir un fichier{% endif %}</span>
+                        </label>
+                        <span class="px-4 py-2 bg-gray-100 border border-gray-300 sm:border-l-0 rounded-lg sm:rounded-r-lg text-sm text-gray-500 text-center sm:text-left">
+                            {% if vehicle.lease_contract_file %}Fichier existant{% else %}Aucun fichier choisi{% endif %}
+                        </span>
+                    </div>
+                </div>
+                
+                <!-- Carte verte -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="green_card_file" class="block text-sm font-medium text-gray-700 mb-2">
+                            Carte verte :
+                        </label>
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-0">
+                            <input type="file" 
+                                   id="green_card_file" 
+                                   name="green_card_file"
+                                   accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
+                                   class="hidden"
+                                   onchange="updateFileName(this, 'green_card_file_label')">
+                            <label for="green_card_file" 
+                                   class="flex-1 flex items-center justify-center sm:justify-start px-4 py-2 border border-gray-300 rounded-lg sm:rounded-l-lg sm:rounded-r-none bg-white cursor-pointer hover:bg-gray-50 transition-colors text-sm">
+                                <i class="fas fa-file-upload mr-2 text-green-600"></i>
+                                <span id="green_card_file_label">{% if vehicle.green_card_file %}{{ vehicle.green_card_file }}{% else %}Choisir un fichier{% endif %}</span>
+                            </label>
+                            <span class="px-4 py-2 bg-gray-100 border border-gray-300 sm:border-l-0 rounded-lg sm:rounded-r-lg text-sm text-gray-500 text-center sm:text-left">
+                                {% if vehicle.green_card_file %}Fichier existant{% else %}Aucun fichier choisi{% endif %}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="green_card_validity_date" class="block text-sm font-medium text-gray-700 mb-2">
+                            Date de validité de la carte verte :
+                        </label>
+                        <div class="relative">
+                            <input type="date" 
+                                   id="green_card_validity_date" 
+                                   name="green_card_validity_date"
+                                   value="{{ vehicle.green_card_validity_date.strftime('%Y-%m-%d') if vehicle.green_card_validity_date else '' }}"
+                                   class="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                            <i class="fas fa-calendar absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm pointer-events-none"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Carte grise -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="gray_card_file" class="block text-sm font-medium text-gray-700 mb-2">
+                            Carte grise :
+                        </label>
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-0">
+                            <input type="file" 
+                                   id="gray_card_file" 
+                                   name="gray_card_file"
+                                   accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
+                                   class="hidden"
+                                   onchange="updateFileName(this, 'gray_card_file_label')">
+                            <label for="gray_card_file" 
+                                   class="flex-1 flex items-center justify-center sm:justify-start px-4 py-2 border border-gray-300 rounded-lg sm:rounded-l-lg sm:rounded-r-none bg-white cursor-pointer hover:bg-gray-50 transition-colors text-sm">
+                                <i class="fas fa-file-upload mr-2 text-green-600"></i>
+                                <span id="gray_card_file_label">{% if vehicle.gray_card_file %}{{ vehicle.gray_card_file }}{% else %}Choisir un fichier{% endif %}</span>
+                            </label>
+                            <span class="px-4 py-2 bg-gray-100 border border-gray-300 sm:border-l-0 rounded-lg sm:rounded-r-lg text-sm text-gray-500 text-center sm:text-left">
+                                {% if vehicle.gray_card_file %}Fichier existant{% else %}Aucun fichier choisi{% endif %}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="gray_card_code" class="block text-sm font-medium text-gray-700 mb-2">
+                            Code carte grise :
+                        </label>
+                        <input type="text" 
+                               id="gray_card_code" 
+                               name="gray_card_code"
+                               value="{{ vehicle.gray_card_code or '' }}"
+                               placeholder="Code carte grise"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                    </div>
+                </div>
+                
+                <!-- Licence -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="license_file" class="block text-sm font-medium text-gray-700 mb-2">
+                            Licence :
+                        </label>
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-0">
+                            <input type="file" 
+                                   id="license_file" 
+                                   name="license_file"
+                                   accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
+                                   class="hidden"
+                                   onchange="updateFileName(this, 'license_file_label')">
+                            <label for="license_file" 
+                                   class="flex-1 flex items-center justify-center sm:justify-start px-4 py-2 border border-gray-300 rounded-lg sm:rounded-l-lg sm:rounded-r-none bg-white cursor-pointer hover:bg-gray-50 transition-colors text-sm">
+                                <i class="fas fa-file-upload mr-2 text-green-600"></i>
+                                <span id="license_file_label">{% if vehicle.license_file %}{{ vehicle.license_file }}{% else %}Choisir un fichier{% endif %}</span>
+                            </label>
+                            <span class="px-4 py-2 bg-gray-100 border border-gray-300 sm:border-l-0 rounded-lg sm:rounded-r-lg text-sm text-gray-500 text-center sm:text-left">
+                                {% if vehicle.license_file %}Fichier existant{% else %}Aucun fichier choisi{% endif %}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="license_number" class="block text-sm font-medium text-gray-700 mb-2">
+                            Numéro de licence :
+                        </label>
+                        <input type="text" 
+                               id="license_number" 
+                               name="license_number"
+                               value="{{ vehicle.license_number or '' }}"
+                               placeholder="Numéro de licence"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Boutons -->
+            <div class="flex flex-col sm:flex-row gap-4 pt-4">
+                <button type="submit" 
+                        class="flex-1 bg-green-500 text-white py-3 rounded-lg font-semibold hover:bg-green-600 transition-colors shadow-md hover:shadow-lg">
+                    <i class="fas fa-save mr-2"></i>Enregistrer les modifications
+                </button>
+                <a href="{{ url_for('gestion.vehicules') }}" 
+                   class="flex-1 sm:flex-none px-6 py-3 bg-gray-100 text-gray-700 rounded-lg font-semibold hover:bg-gray-200 transition-colors text-center">
+                    Annuler
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function updateFileName(input, labelId) {
+    const label = document.getElementById(labelId);
+    if (input.files && input.files[0]) {
+        const fileName = input.files[0].name;
+        const displayName = window.innerWidth < 640 && fileName.length > 20 
+            ? fileName.substring(0, 17) + '...' 
+            : fileName;
+        label.textContent = displayName;
+        const nextSpan = label.nextElementSibling;
+        if (nextSpan) {
+            nextSpan.textContent = 'Fichier choisi';
+            nextSpan.classList.remove('text-gray-500');
+            nextSpan.classList.add('text-green-600', 'font-medium');
+        }
+    }
+}
+</script>
+{% endblock %}
+
+

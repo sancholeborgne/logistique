@@ -1,0 +1,577 @@
+{% extends "admin/base.html" %}
+
+{% block page_title %}Suivi Tournées{% endblock %}
+{% block page_title_desktop %}Suivi Tournées{% endblock %}
+
+{% block content %}
+<div x-data="suiviManager()" x-init="init()" class="space-y-6 pb-32 md:pb-6">
+    
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-green-50 to-emerald-50 rounded-2xl p-6 mb-6 border border-green-100">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 bg-gradient-to-br from-green-400 to-emerald-500 rounded-xl flex items-center justify-center shadow-lg">
+                    <i class="fas fa-clipboard-list text-white text-2xl"></i>
+                </div>
+                <div>
+                    <h2 class="text-2xl font-bold text-green-700">Suivi des Tournées</h2>
+                    <p class="text-green-600 text-sm">Gérez et réorganisez vos tournées par glisser-déposer</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Filtres -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+        <div class="flex flex-col md:flex-row md:items-center gap-4">
+            <div class="flex items-center gap-3 bg-green-50 rounded-lg px-4 py-2">
+                <i class="fas fa-calendar text-green-600"></i>
+                <label class="text-sm font-medium text-gray-700">Date :</label>
+                <input type="date" x-model="selectedDate" @change="loadTournees()"
+                       class="border-none bg-transparent outline-none text-gray-800 font-medium">
+            </div>
+            <div class="flex-1"></div>
+            <select x-model="filterStatut" @change="loadTournees()"
+                    class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                <option value="">Tous les statuts</option>
+                <option value="planifiée">Planifiée</option>
+                <option value="en_cours">En cours</option>
+                <option value="terminée">Terminée</option>
+                <option value="annulée">Annulée</option>
+            </select>
+        </div>
+    </div>
+    
+    <!-- Instructions drag and drop -->
+    <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-4">
+        <div class="flex items-start gap-3">
+            <i class="fas fa-info-circle text-blue-500 text-xl mt-0.5"></i>
+            <div class="text-sm text-blue-800">
+                <p class="font-medium mb-1">Glisser-Déposer</p>
+                <p>Maintenez et glissez un point de livraison pour le déplacer vers une autre tournée. Sur mobile, appuyez longuement puis glissez.</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Liste des tournées -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <template x-for="tournee in tournees" :key="tournee.id">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden"
+                 :data-tournee-id="tournee.id"
+                 @dragover.prevent="handleDragOver($event, tournee.id)"
+                 @drop.prevent="handleDrop($event, tournee.id)"
+                 @dragenter.prevent="handleDragEnter($event, tournee.id)"
+                 @dragleave.prevent="handleDragLeave($event, tournee.id)"
+                 :class="draggedOverTournee === tournee.id ? 'ring-2 ring-green-500 bg-green-50' : ''">
+                
+                <!-- Header de la tournée -->
+                <div class="bg-gradient-to-r from-green-500 to-green-600 p-4 text-white">
+                    <div class="flex items-center justify-between">
+                        <div class="flex-1 min-w-0">
+                            <h3 class="font-bold text-lg truncate" x-text="tournee.nom"></h3>
+                            <div class="flex items-center gap-2 mt-1 text-sm opacity-90">
+                                <i class="fas fa-user"></i>
+                                <span x-text="tournee.chauffeur?.full_name || 'Non assigné'"></span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 ml-2">
+                            <button @click="showInfo(tournee)" 
+                                    class="p-2 hover:bg-green-700 rounded transition-colors"
+                                    title="Informations">
+                                <i class="fas fa-info-circle"></i>
+                            </button>
+                            <button @click="deleteTournee(tournee.id)" 
+                                    class="p-2 hover:bg-green-700 rounded transition-colors"
+                                    title="Supprimer">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Corps de la tournée -->
+                <div class="p-4 space-y-4">
+                    <!-- Chauffeur et véhicule -->
+                    <div class="space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+                            <label class="text-sm font-medium text-gray-700 w-20 sm:w-24 flex-shrink-0">Chauffeur:</label>
+                            <select x-model="tournee.chauffeur_id" 
+                                    @change="updateTournee(tournee)"
+                                    class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm">
+                                <option value="">Non assigné</option>
+                                <template x-for="chauffeur in chauffeurs" :key="chauffeur.id">
+                                    <option :value="chauffeur.id" x-text="chauffeur.full_name"></option>
+                                </template>
+                            </select>
+                        </div>
+                        
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+                            <label class="text-sm font-medium text-gray-700 w-20 sm:w-24 flex-shrink-0">Véhicule:</label>
+                            <select x-model="tournee.vehicule_id" 
+                                    @change="updateTournee(tournee)"
+                                    class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm">
+                                <option value="">Non assigné</option>
+                                <template x-for="vehicule in vehicules" :key="vehicule.id">
+                                    <option :value="vehicule.id" x-text="vehicule.registration + (vehicule.category ? ' - ' + vehicule.category : '')"></option>
+                                </template>
+                            </select>
+                        </div>
+                        
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+                            <label class="text-sm font-medium text-gray-700 w-20 sm:w-24 flex-shrink-0">Statut:</label>
+                            <select x-model="tournee.statut" 
+                                    @change="updateTournee(tournee)"
+                                    class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm">
+                                <option value="planifiée">Planifiée</option>
+                                <option value="en_cours">En cours</option>
+                                <option value="terminée">Terminée</option>
+                                <option value="annulée">Annulée</option>
+                            </select>
+                            <template x-if="tournee.statut === 'terminée'">
+                                <i class="fas fa-check-circle text-green-500 text-xl"></i>
+                            </template>
+                        </div>
+                        
+                        <div class="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-3">
+                            <label class="text-sm font-medium text-gray-700 w-20 sm:w-24 flex-shrink-0 mt-2">Commentaire:</label>
+                            <textarea x-model="tournee.commentaire_chauffeur" 
+                                      @blur="updateTournee(tournee)"
+                                      placeholder="Instructions pour le chauffeur..."
+                                      rows="2"
+                                      class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm"></textarea>
+                        </div>
+                    </div>
+                    
+                    <!-- Liste des points avec drag and drop -->
+                    <div class="border-t border-gray-200 pt-4">
+                        <h4 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                            <i class="fas fa-list"></i>
+                            <span>Points de livraison (<span x-text="tournee.points.length"></span>)</span>
+                        </h4>
+                        <div class="space-y-2 min-h-[100px]"
+                             :class="draggedOverTournee === tournee.id ? 'bg-green-50 rounded-lg p-2' : ''">
+                            <template x-for="point in tournee.points" :key="point.id">
+                                <div class="border-l-4 rounded-lg p-3 cursor-move transition-all hover:shadow-md"
+                                     :class="point.statut === 'livré' ? 'border-green-500 bg-green-50' : 'border-green-400 bg-green-50'"
+                                     :draggable="true"
+                                     :data-point-id="point.id"
+                                     :data-tournee-id="tournee.id"
+                                     @dragstart="handleDragStart($event, point.id, tournee.id)"
+                                     @dragend="handleDragEnd($event)"
+                                     @touchstart="handleTouchStart($event, point.id, tournee.id)"
+                                     @touchmove="handleTouchMove($event)"
+                                     @touchend="handleTouchEnd($event, tournee.id)">
+                                    <div class="flex items-start justify-between">
+                                        <div class="flex-1 min-w-0">
+                                            <div class="flex items-center gap-2">
+                                                <i class="fas fa-grip-vertical text-gray-400 text-xs"></i>
+                                                <div class="font-semibold text-sm text-gray-800" x-text="'Réf: ' + point.reference"></div>
+                                            </div>
+                                            <div class="text-xs text-gray-600 mt-1 truncate" 
+                                                 x-text="(point.destination?.client_name || 'N/A') + ' → ' + (point.destination?.nom_destinataire || 'N/A')"></div>
+                                            <div class="flex flex-wrap items-center gap-2 mt-2 text-xs">
+                                                <span class="text-gray-600 bg-white px-2 py-1 rounded">
+                                                    <i class="fas fa-weight-hanging mr-1"></i>
+                                                    <span x-text="point.poids + ' kg'"></span>
+                                                </span>
+                                                <span class="text-gray-600 bg-white px-2 py-1 rounded">
+                                                    <i class="fas fa-euro-sign mr-1"></i>
+                                                    <span x-text="point.prix.toFixed(2) + ' €'"></span>
+                                                </span>
+                                                <span class="text-gray-600 bg-white px-2 py-1 rounded">
+                                                    <i class="fas fa-calendar mr-1"></i>
+                                                    <span x-text="formatDate(point.date_livraison)"></span>
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                            
+                            <!-- Zone de drop vide -->
+                            <div x-show="tournee.points.length === 0"
+                                 class="text-center py-8 text-gray-400 border-2 border-dashed border-gray-300 rounded-lg"
+                                 :class="draggedOverTournee === tournee.id ? 'border-green-500 bg-green-50' : ''">
+                                <i class="fas fa-inbox text-2xl mb-2"></i>
+                                <p class="text-sm">Glissez des points ici</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Résumé -->
+                    <div class="border-t border-gray-200 pt-4">
+                        <div class="grid grid-cols-3 gap-2 sm:gap-4 text-sm">
+                            <div class="flex flex-col items-center sm:items-start">
+                                <div class="text-gray-500 text-xs sm:text-sm">Éléments</div>
+                                <div class="font-semibold text-gray-800 text-lg" x-text="tournee.nombre_points"></div>
+                            </div>
+                            <div class="flex flex-col items-center sm:items-start">
+                                <div class="text-gray-500 text-xs sm:text-sm">Poids total</div>
+                                <div class="font-semibold text-gray-800 text-lg" x-text="tournee.poids_total.toFixed(1) + ' kg'"></div>
+                            </div>
+                            <div class="flex flex-col items-center sm:items-start">
+                                <div class="text-gray-500 text-xs sm:text-sm">Prix total</div>
+                                <div class="font-semibold text-gray-800 text-lg" x-text="tournee.prix_total.toFixed(2) + ' €'"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </template>
+        
+        <div x-show="tournees.length === 0" class="lg:col-span-2 text-center py-12 bg-white rounded-xl border border-gray-200">
+            <i class="fas fa-route text-4xl text-gray-400 mb-4"></i>
+            <h3 class="text-lg font-semibold text-gray-700 mb-2">Aucune tournée</h3>
+            <p class="text-gray-500">Aucune tournée trouvée pour cette date</p>
+        </div>
+    </div>
+    
+    <!-- Toast notifications -->
+    <div x-show="toast.show" 
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0 translate-y-2"
+         x-transition:enter-end="opacity-100 translate-y-0"
+         x-transition:leave="transition ease-in duration-200"
+         x-transition:leave-start="opacity-100 translate-y-0"
+         x-transition:leave-end="opacity-0 translate-y-2"
+         :class="toast.type === 'success' ? 'bg-green-500' : 'bg-red-500'"
+         class="fixed bottom-24 md:bottom-6 right-6 px-6 py-4 rounded-xl text-white shadow-lg z-50 flex items-center gap-3">
+        <i :class="toast.type === 'success' ? 'fas fa-check-circle' : 'fas fa-exclamation-circle'"></i>
+        <span x-text="toast.message"></span>
+    </div>
+</div>
+
+<script>
+function suiviManager() {
+    return {
+        // États
+        selectedDate: new Date().toISOString().split('T')[0],
+        filterStatut: '',
+        tournees: [],
+        chauffeurs: [],
+        vehicules: [],
+        draggedPointId: null,
+        draggedSourceTourneeId: null,
+        draggedOverTournee: null,
+        draggedElement: null,
+        touchStartY: null,
+        touchStartX: null,
+        toast: {
+            show: false,
+            message: '',
+            type: 'success'
+        },
+        
+        // Initialisation
+        async init() {
+            await this.loadChauffeurs();
+            await this.loadVehicules();
+            await this.loadTournees();
+        },
+        
+        // Charger les tournées
+        async loadTournees() {
+            try {
+                let url = `/admin/api/tournees?date=${this.selectedDate}`;
+                if (this.filterStatut) {
+                    url += `&statut=${this.filterStatut}`;
+                }
+                
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.tournees = data.tournees;
+                }
+            } catch (error) {
+                console.error('Erreur chargement tournées:', error);
+                this.showToast('Erreur lors du chargement des tournées', 'error');
+            }
+        },
+        
+        // Charger les chauffeurs
+        async loadChauffeurs() {
+            try {
+                const response = await fetch('/admin/api/chauffeurs');
+                const data = await response.json();
+                if (data.success) {
+                    this.chauffeurs = data.chauffeurs;
+                }
+            } catch (error) {
+                console.error('Erreur chargement chauffeurs:', error);
+            }
+        },
+        
+        // Charger les véhicules
+        async loadVehicules() {
+            try {
+                const response = await fetch('/admin/api/vehicules');
+                const data = await response.json();
+                if (data.success) {
+                    this.vehicules = data.vehicules;
+                }
+            } catch (error) {
+                console.error('Erreur chargement véhicules:', error);
+            }
+        },
+        
+        // Drag and Drop - Desktop
+        handleDragStart(event, pointId, tourneeId) {
+            this.draggedPointId = pointId;
+            this.draggedSourceTourneeId = tourneeId;
+            this.draggedElement = event.target;
+            event.target.style.opacity = '0.5';
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/html', pointId);
+        },
+        
+        handleDragEnd(event) {
+            event.target.style.opacity = '1';
+            this.draggedOverTournee = null;
+            this.draggedElement = null;
+        },
+        
+        handleDragEnter(event, tourneeId) {
+            if (this.draggedPointId && this.draggedSourceTourneeId !== tourneeId) {
+                this.draggedOverTournee = tourneeId;
+                event.preventDefault();
+            }
+        },
+        
+        handleDragLeave(event, tourneeId) {
+            // Vérifier si on quitte vraiment la zone (pas juste un enfant)
+            const rect = event.currentTarget.getBoundingClientRect();
+            const x = event.clientX;
+            const y = event.clientY;
+            
+            if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
+                this.draggedOverTournee = null;
+            }
+        },
+        
+        handleDragOver(event, tourneeId) {
+            if (this.draggedPointId && this.draggedSourceTourneeId !== tourneeId) {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'move';
+            }
+        },
+        
+        async handleDrop(event, targetTourneeId) {
+            event.preventDefault();
+            
+            if (!this.draggedPointId || this.draggedSourceTourneeId === targetTourneeId) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/admin/api/tournees/${targetTourneeId}/move-point`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        point_id: this.draggedPointId,
+                        source_tournee_id: this.draggedSourceTourneeId
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.showToast('Point déplacé avec succès', 'success');
+                    await this.loadTournees();
+                } else {
+                    this.showToast(data.error || 'Erreur lors du déplacement', 'error');
+                }
+            } catch (error) {
+                console.error('Erreur déplacement point:', error);
+                this.showToast('Erreur lors du déplacement du point', 'error');
+            } finally {
+                this.draggedPointId = null;
+                this.draggedSourceTourneeId = null;
+                this.draggedOverTournee = null;
+                this.draggedElement = null;
+            }
+        },
+        
+        // Touch events pour mobile
+        handleTouchStart(event, pointId, tourneeId) {
+            this.draggedPointId = pointId;
+            this.draggedSourceTourneeId = tourneeId;
+            this.draggedElement = event.target.closest('[draggable]');
+            const touch = event.touches[0];
+            this.touchStartY = touch.clientY;
+            this.touchStartX = touch.clientX;
+            
+            if (this.draggedElement) {
+                this.draggedElement.style.opacity = '0.5';
+            }
+        },
+        
+        handleTouchMove(event) {
+            if (!this.draggedPointId) return;
+            
+            event.preventDefault();
+            const touch = event.touches[0];
+            
+            // Trouver la tournée sous le doigt
+            const elementBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+            const tourneeCard = elementBelow?.closest('[data-tournee-id]');
+            
+            if (tourneeCard) {
+                const tourneeId = parseInt(tourneeCard.getAttribute('data-tournee-id'));
+                if (tourneeId !== this.draggedSourceTourneeId) {
+                    this.draggedOverTournee = tourneeId;
+                } else {
+                    this.draggedOverTournee = null;
+                }
+            } else {
+                this.draggedOverTournee = null;
+            }
+        },
+        
+        async handleTouchEnd(event, currentTourneeId) {
+            if (!this.draggedPointId) return;
+            
+            const touch = event.changedTouches[0];
+            const elementBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+            const tourneeCard = elementBelow?.closest('[data-tournee-id]');
+            
+            if (this.draggedElement) {
+                this.draggedElement.style.opacity = '1';
+            }
+            
+            if (tourneeCard) {
+                const targetTourneeId = parseInt(tourneeCard.getAttribute('data-tournee-id'));
+                
+                if (targetTourneeId !== this.draggedSourceTourneeId) {
+                    // Déplacer le point
+                    try {
+                        const response = await fetch(`/admin/api/tournees/${targetTourneeId}/move-point`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                point_id: this.draggedPointId,
+                                source_tournee_id: this.draggedSourceTourneeId
+                            })
+                        });
+                        
+                        const data = await response.json();
+                        
+                        if (data.success) {
+                            this.showToast('Point déplacé avec succès', 'success');
+                            await this.loadTournees();
+                        } else {
+                            this.showToast(data.error || 'Erreur lors du déplacement', 'error');
+                        }
+                    } catch (error) {
+                        console.error('Erreur déplacement point:', error);
+                        this.showToast('Erreur lors du déplacement du point', 'error');
+                    }
+                }
+            }
+            
+            // Reset
+            this.draggedPointId = null;
+            this.draggedSourceTourneeId = null;
+            this.draggedOverTournee = null;
+            this.draggedElement = null;
+            this.touchStartY = null;
+            this.touchStartX = null;
+        },
+        
+        // Mettre à jour une tournée
+        async updateTournee(tournee) {
+            try {
+                const response = await fetch(`/admin/api/tournees/${tournee.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        nom: tournee.nom,
+                        date_tournee: tournee.date_tournee,
+                        chauffeur_id: tournee.chauffeur_id || null,
+                        vehicule_id: tournee.vehicule_id || null,
+                        statut: tournee.statut,
+                        commentaire_chauffeur: tournee.commentaire_chauffeur || null
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.showToast('Tournée mise à jour avec succès', 'success');
+                    await this.loadTournees();
+                } else {
+                    this.showToast(data.error || 'Erreur lors de la mise à jour', 'error');
+                }
+            } catch (error) {
+                console.error('Erreur mise à jour tournée:', error);
+                this.showToast('Erreur lors de la mise à jour', 'error');
+            }
+        },
+        
+        // Supprimer une tournée
+        async deleteTournee(tourneeId) {
+            if (!confirm('Êtes-vous sûr de vouloir supprimer cette tournée ?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/admin/api/tournees/${tourneeId}`, {
+                    method: 'DELETE'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.showToast('Tournée supprimée avec succès', 'success');
+                    await this.loadTournees();
+                } else {
+                    this.showToast(data.error || 'Erreur lors de la suppression', 'error');
+                }
+            } catch (error) {
+                console.error('Erreur suppression tournée:', error);
+                this.showToast('Erreur lors de la suppression', 'error');
+            }
+        },
+        
+        // Afficher les informations d'une tournée
+        showInfo(tournee) {
+            alert(`Tournée: ${tournee.nom}\nPoints: ${tournee.nombre_points}\nPoids: ${tournee.poids_total.toFixed(2)} kg\nPrix: ${tournee.prix_total.toFixed(2)} €`);
+        },
+        
+        // Formater une date
+        formatDate(dateString) {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+        },
+        
+        // Afficher un toast
+        showToast(message, type = 'success') {
+            this.toast = { show: true, message, type };
+            setTimeout(() => {
+                this.toast.show = false;
+            }, 3000);
+        }
+    }
+}
+</script>
+
+<style>
+/* Styles pour améliorer le drag and drop */
+[draggable="true"] {
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+}
+
+[draggable="true"]:active {
+    cursor: grabbing;
+}
+
+/* Animation pour les zones de drop */
+.ring-2 {
+    transition: all 0.2s ease-in-out;
+}
+</style>
+{% endblock %}

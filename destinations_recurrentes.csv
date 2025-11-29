@@ -1,0 +1,47 @@
+Nom Usuel;Code Interne;Nom Expéditeur;Adresse Expéditeur;Code Postal Expéditeur;Ville Expéditeur;Nom Destinataire;Adresse Destinataire;Code Postal Destinataire;Ville Destinataire;Contact Destinataire;Téléphone Destinataire;Jours Habituels;Type Supports Défaut;Horaires Livraison;Instructions Spéciales;Actif
+A2 DIS;;JEAN CHAPIN;RUE DU LT COLONEL DUBOIS;35921;RENNES CEDEX;A2DIS;DEPOT GPS;26000;RUNGIS;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;00H-12H;;Oui
+BEAU GRAIN ;;JEAN CHAPIN;RUE DU LT COLONEL DUBOIS;35921;RENNES CEDEX;BEAU GRAIN;DEPOT GPS;26000;RUNGIS;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;00H-12H;;Oui
+BG APPRO;;JEAN CHAPIN;RUE DU LT COLONEL DUBOIS;35921;RENNES CEDEX;BG APPRO;6 RUE DU CANAL;91070;BONDOUFLE;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;;2H-4H30;;Oui
+CEDRAL;;JEAN CHAPIN;RUE DU LT COLONEL DUBOIS;35921;RENNES CEDEX;CEDRAL;2 RUE DU POITOU;26000;RUNGIS;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;;;Oui
+ETS DELPLANCHE LAUBERYE;;JEAN CHAPIN;RUE DU LT COLONEL DUBOIS;35921;RENNES CEDEX;ETS DELPLANCHE LAUBERYE;2 RUE DE L'AUBRAC;94150;RUNGIS;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;;00H-4H;;Oui
+ETS LUCIEN;;JEAN CHAPIN;RUE DU LT COLONEL DUBOIS;35921;RENNES CEDEX;ETS LUCIEN ;DEPOT GPS;26000;RUNGIS;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;00-12H;;Oui
+ETS NADAUD DELAHAYE SA;;JEAN CHAPIN;RUE DU LT COLONEL DUBOIS;35921;RENNES CEDEX;ETS NADAUD DELAHAYE SA;38-40 RUE DES PROUVAIRE;94150;RUNGIS;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;;21H-5H;;Oui
+GRG SA ;;JEAN CHAPIN;RUE DU LT COLONEL DUBOIS;35921;RENNES CEDEX;GRG SA;2 RUE DE L'AUBRAC;94150;RUNGIS;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;00H-4H30;;Oui
+HI DUPAS;;JEAN CHAPIN;RUE DU LT COLONEL DUBOIS;35921;RENNES CEDEX;HI DUPAS;2 Rue de la Corse;94150;RUNGIS;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;00H-5H30;;Oui
+ILCO FOOD;;JEAN CHAPIN;RUE DU LT COLONEL DUBOIS;35921;RENNES CEDEX;ILCO FOOD;80 Rue des Déchargeurs;94150;RUNGIS;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;21H-5H;;Oui
+LE COMPTOIR FRAIS;;JEAN CHAPIN;RUE DU LT COLONEL DUBOIS;35921;RENNES CEDEX;LE COMPTOIR FRAIS;LE COMPTOIR FRAIS;26000;;;;;;;;Oui
+LE DELAS ;;JEAN CHAPIN;RUE DU LT COLONEL DUBOIS;35921;RENNES CEDEX;LE DELAS ;1 AVENUE DE NORMANDIE;94150;RUNGIS;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;;3H-8H;;Oui
+LEA NEGOCE CHEZ STEF SEA FOOD;;JEAN CHAPIN;RUE DU LT COLONEL DUBOIS;35921;RENNES CEDEX;LEA NEGOCE CHEZ STEF SEA FOOD;2 QUAI DE BOULOGNE;26000;RUNGIS;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;;;Oui
+P/C MERCURE SODIFRAIS;;JEAN CHAPIN;RUE DU LT COLONEL DUBOIS;35921;RENNES CEDEX;P/C MERCURE SODIFRAIS;P/C MERCURE SODIFRAIS;26000;RUNGIS;;;lundi, mardi, mercredi, jeudi, vendredi;;;;Oui
+PC MERCURE SODIFRAIS;;JEAN CHAPIN;RUE DU LT COLONEL DUBOIS;35921;RENNES CEDEX;PC MERCURE SODIFRAIS;DEPOT GPS ;26000;RUNGIS;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;;;;Oui
+TABLE DE ROLAND;;JEAN CHAPIN;RUE DU LT COLONEL DUBOIS;35921;RENNES CEDEX;TABLE DE ROLAND;DEPOT GPS ;26000;RUNGIS;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;00-12H;;Oui
+VARACHAUX;;JEAN CHAPIN;RUE DU LT COLONEL DUBOIS;35921;RENNES CEDEX;VARACHAUX;23 ROUTE DE PARAY;94;WISSOUS;;;;Palettes;7H30-9H30;ATTENTION WISSOUS 91320;Oui
+AFRETAIR;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;AFRETAIR;18/20 RUE DES OLIVIERS;94320;THIAIS;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;6H-10H30;;Oui
+ALDI BRIE ;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;ALDI BRIE;ZA LES HAUTS DES PRES;77170;BRIE COMTE ROBERT;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;6H-10H;;Oui
+ATAC CHILLY;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;AUCHAN SUPERMARCHE;10 RUE HELENE BOUCHER;91380;CHILLY MAZARIN;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;;;Oui
+AUCHAN;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;AUCHAN LE COUDRAY;AUCHAN LE COUDRAY;91830;LE COUDRAY MONTCEAUX;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;;;Oui
+BIOCOOP;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;BIOCOOP;1 ROUTE DE LA ROCHE;91340;OLLAINVILLE;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;6H-10H;;Oui
+CARREFOUR;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;CARREFOUR;9-13 AVENUE DE QUINCY;77380;COMBS LA VILLE;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;;;Oui
+CARREFOUR;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;CARREFOUR;16 CHEMIN DE BRIE A COSSIGNY;77170;BRIE COMTE ROBERT;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;;;Oui
+CARREFOUR COURNEUVE;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;CARREFOUR;53 RUE DE VERDUN;93120;LA COURNEUVE;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;;;;Oui
+CORA;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;CORA;ZI PARIS SUD 2;91250;TIGERY;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;6H-10H;;Oui
+DELANCHY CHILLY MAZARIN;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;DELANCHY ;BAT A QUAI 3 OU 4, 36 ROUTE DE LONGUMEAU;91380;CHILLY MAZARIN;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;00H-6H;;Oui
+DELICE ET CREATION;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;DELICE ET CREATION;13 RUE DE LA FERME DE LA TOUR;94460;VALENTON;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;6H-10H30;;Oui
+DIAPAR ;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;DIAPAR;1549 Rue du Berger;91320;WISSOUS;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;;5H30-11H;;Oui
+DOMMAFRAIS ;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;DOMMAFRAIS;1 AV DES FROIDES BOUILLES 91420 MORANGIS;1 AV DES FROIDE BOUILLIES;MORANGIS;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;;4H-9H;;Oui
+EUROLARKIN;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;EUROLARKIN;17 RUE DU KEFIR;94310;ORLY;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;6H-12H30;;Oui
+ISLA FOOD;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;ISLA FOOD;380 Av. de l'Appel du 18 Juin 1940;94190;VILLENEUVE SAINT GEORGES;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;8H-12H;;Oui
+ITM VSD;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;ITM VSD;390 AV ANNA LINDH;77240;VERT-SAINT-DENIS;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;00H-10H;;Oui
+KHUENE + NAGEL;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;KHUENE + NAGEL;4 Rue des Verts Buissons,;91830;LE COUDRAY MONTCEAUX;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;5H-10H;;Oui
+LAPEYRE;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;LAPEYRE;Gare Routière Sogaris, Bat B4, cellule 9 à 14;94150;RUNGIS;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;8H-10H30;;Oui
+LIDL COUDRAY ;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;LIDL LE COUDRAY MONTCEAUX;3 RUE DES MUETS;91830;LE COUDRAY MONTCEAUX;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;6H-10H30;;Oui
+METRO RUNGIS;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;METRO RUNGIS;1 AV DE L'EUROPE;94150;RUNGIS MIN;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;5H-10H;;Oui
+NATURENVILLE CHEZ FARGIER;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;NATURENVILLE CHEZ FARGIER;28 Rue du Poitou Bâtiment D7;94150;RUNGIS;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;7H-9H30;;Oui
+SAMADA;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;SAMADA; Chem. de la Croix Brisée;91320;WISSOUS;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;5H-11H;;Oui
+SCADIF;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;SCADIF;RUE DENIS PAPIN;77550;REAU;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;3h-10h30;;Oui
+THOMAS EXPORT;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;THOMAS EXPORT;1 VOIE DE LA GRAVIERE;94290;VILLENEUVE LE ROI;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;;;;Oui
+TRANSGOURMET;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;TRANSGOURMET;8 Rue de la Ferme de la Tour;94460;VALENTON;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;3H-6H;;Oui
+UGALAIT;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;UGALAIT;25 Rue du Maillard;94310;ORLY;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;6H-10H;;Oui
+VITAFRAIS;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;VITAFRAIS;36 Rte de Longjumeau Bâtiment D;91380;CHILLY MAZARIN;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;6H-10H;;Oui
+XPO FLEURY;;G7;63 rue des vanneaux;74800;st-pierre-en-faucigny;CARREFOUR FLEURY;20 Rue Clément Ader;91700;FLEURY MEROGIS;;;lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche;Palettes;4H-9H;;Oui
+TRANSGOURMET;;NADAUD DELAHAYE;38 RUE DES PROUVAIRES;94150;RUNGIS;TRANSGOURMET VALENTON;17 RUE DE LA FERME DE LA TOUR;94460;VALENTON;;;mardi, vendredi;;2H-5H;;Oui

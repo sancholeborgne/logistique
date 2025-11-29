@@ -1,0 +1,221 @@
+{% extends "gestion/base.html" %}
+
+{% block page_title %}Liste des Utilisateurs{% endblock %}
+{% block page_title_desktop %}Liste des Utilisateurs{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header avec titre et bouton ajouter -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="flex items-center">
+            <div class="h-10 w-10 bg-green-100 rounded-lg flex items-center justify-center mr-3">
+                <i class="fas fa-users-cog text-green-600"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-green-600">Liste des Utilisateurs</h2>
+        </div>
+        <a href="{{ url_for('gestion.ajouter_user') }}" 
+           class="inline-flex items-center justify-center px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors shadow-md hover:shadow-lg">
+            <i class="fas fa-user-plus mr-2"></i>
+            <span>+ Ajouter un utilisateur</span>
+        </a>
+    </div>
+    
+    <!-- Barre de recherche et filtres -->
+    <div class="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
+        <div class="flex flex-col md:flex-row gap-4">
+            <!-- Recherche -->
+            <div class="flex-1 relative">
+                <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                <input type="text" 
+                       id="search-input"
+                       placeholder="Rechercher un utilisateur" 
+                       value="{{ search }}"
+                       class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+            </div>
+            
+            <!-- Filtres -->
+            <div class="flex gap-2">
+                <a href="{{ url_for('gestion.users', filter='actifs', search=search) }}" 
+                   class="px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center {% if filter_type == 'actifs' %}bg-green-500 text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">
+                    <i class="fas fa-check-circle mr-2"></i>Actifs
+                </a>
+                <a href="{{ url_for('gestion.users', filter='archives', search=search) }}" 
+                   class="px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center {% if filter_type == 'archives' %}bg-green-500 text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">
+                    <i class="fas fa-archive mr-2"></i>Archivés
+                </a>
+                <a href="{{ url_for('gestion.users', filter='tous', search=search) }}" 
+                   class="px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center {% if filter_type == 'tous' %}bg-green-500 text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %}">
+                    <i class="fas fa-list mr-2"></i>Tous
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Liste des utilisateurs -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <!-- Liste vide -->
+        {% if not users %}
+        <div class="p-12 text-center">
+            <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="fas fa-users text-3xl text-gray-400"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-gray-700 mb-2">Aucun utilisateur trouvé</h3>
+            <p class="text-gray-500 mb-6">Commencez par ajouter votre premier utilisateur</p>
+            <a href="{{ url_for('gestion.ajouter_user') }}" 
+               class="inline-flex items-center gap-2 bg-green-500 text-white px-6 py-3 rounded-xl hover:bg-green-600 transition-colors">
+                <i class="fas fa-plus"></i>
+                Ajouter un utilisateur
+            </a>
+        </div>
+        {% endif %}
+        
+        <!-- Version Desktop - Tableau avec scroll horizontal -->
+        {% if users %}
+        <div class="hidden lg:block overflow-x-auto">
+            <table class="w-full min-w-[800px]">
+                <thead>
+                    <tr class="bg-gray-50 border-b border-gray-200">
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide min-w-[180px]">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-user text-gray-400"></i>
+                                <span>Nom</span>
+                            </div>
+                        </th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide min-w-[200px]">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-envelope text-gray-400"></i>
+                                <span>Email</span>
+                            </div>
+                        </th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide min-w-[120px]">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-user-tag text-gray-400"></i>
+                                <span>Rôle</span>
+                            </div>
+                        </th>
+                        <th class="px-4 py-3 text-right text-xs font-semibold text-gray-600 uppercase tracking-wide min-w-[200px]">
+                            <div class="flex items-center gap-2 justify-end">
+                                <i class="fas fa-cog text-gray-400"></i>
+                                <span>Actions</span>
+                            </div>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr class="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                        <td class="px-4 py-3">
+                            <span class="font-semibold text-gray-800">{{ user.full_name or '-' }}</span>
+                        </td>
+                        <td class="px-4 py-3">
+                            <a href="mailto:{{ user.email }}" class="text-green-600 hover:text-green-700 flex items-center gap-1">
+                                <i class="fas fa-envelope text-xs"></i>
+                                <span class="truncate max-w-[180px]" title="{{ user.email }}">{{ user.email }}</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold 
+                                {% if user.user_type == 'admin' %}bg-purple-100 text-purple-800
+                                {% elif user.user_type == 'mecano' %}bg-blue-100 text-blue-800
+                                {% else %}bg-green-100 text-green-800{% endif %}">
+                                <i class="fas {% if user.user_type == 'admin' %}fa-crown{% elif user.user_type == 'mecano' %}fa-wrench{% else %}fa-user-tie{% endif %} mr-1"></i>
+                                {{ user.user_type|upper }}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="flex items-center gap-2 justify-end">
+                                <a href="{{ url_for('gestion.modifier_user', id=user.id) }}" 
+                                   class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Modifier">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                {% if user.id != current_user.id %}
+                                <form method="POST" action="{{ url_for('gestion.archiver_user', id=user.id) }}" class="inline">
+                                    <button type="submit" 
+                                            class="p-2 text-orange-600 hover:bg-orange-50 rounded-lg transition-colors" 
+                                            title="Archiver">
+                                        <i class="fas fa-archive"></i>
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ url_for('gestion.supprimer_user', id=user.id) }}" class="inline"
+                                      onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cet utilisateur ? Cette action est irréversible.');">
+                                    <button type="submit" 
+                                            class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors" 
+                                            title="Supprimer">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+        
+        <!-- Version Mobile/Tablette - Cartes -->
+        {% if users %}
+        <div class="lg:hidden divide-y divide-gray-100">
+            {% for user in users %}
+            <div class="p-4 hover:bg-gray-50 transition-colors">
+                <div class="flex items-start justify-between mb-3 gap-3">
+                    <div class="flex-1 min-w-0">
+                        <h3 class="font-semibold text-gray-800 mb-1">{{ user.full_name or '-' }}</h3>
+                        <a href="mailto:{{ user.email }}" class="text-sm text-green-600 hover:text-green-700 flex items-center gap-2">
+                            <i class="fas fa-envelope"></i>
+                            <span class="truncate" title="{{ user.email }}">{{ user.email }}</span>
+                        </a>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold 
+                            {% if user.user_type == 'admin' %}bg-purple-100 text-purple-800
+                            {% elif user.user_type == 'mecano' %}bg-blue-100 text-blue-800
+                            {% else %}bg-green-100 text-green-800{% endif %}">
+                            <i class="fas {% if user.user_type == 'admin' %}fa-crown{% elif user.user_type == 'mecano' %}fa-wrench{% else %}fa-user-tie{% endif %} mr-1"></i>
+                            {{ user.user_type|upper }}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-2 pt-3 border-t border-gray-100">
+                    <a href="{{ url_for('gestion.modifier_user', id=user.id) }}" 
+                       class="flex-1 flex items-center justify-center gap-2 py-2.5 text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors font-medium">
+                        <i class="fas fa-edit"></i>
+                        <span>Modifier</span>
+                    </a>
+                    {% if user.id != current_user.id %}
+                    <form method="POST" action="{{ url_for('gestion.archiver_user', id=user.id) }}" class="flex-1">
+                        <button type="submit" 
+                                class="w-full flex items-center justify-center gap-2 py-2.5 text-orange-600 bg-orange-50 rounded-lg hover:bg-orange-100 transition-colors font-medium">
+                            <i class="fas fa-archive"></i>
+                            <span>Archiver</span>
+                        </button>
+                    </form>
+                    <form method="POST" action="{{ url_for('gestion.supprimer_user', id=user.id) }}" 
+                          onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cet utilisateur ? Cette action est irréversible.');">
+                        <button type="submit" 
+                                class="p-2.5 text-red-600 bg-red-50 rounded-lg hover:bg-red-100 transition-colors flex-shrink-0">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+// Recherche en temps réel
+document.getElementById('search-input').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        const search = this.value;
+        const filter = '{{ filter_type }}';
+        window.location.href = `{{ url_for('gestion.users') }}?filter=${filter}&search=${encodeURIComponent(search)}`;
+    }
+});
+</script>
+{% endblock %}

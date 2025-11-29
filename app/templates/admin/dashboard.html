@@ -1,0 +1,230 @@
+{% extends "admin/base.html" %}
+
+{% block page_title %}Dashboard{% endblock %}
+{% block page_title_desktop %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Stats Cards Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Card 1: Tournées totales -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-600">Tournées totales</p>
+                    <p class="text-3xl font-bold text-gray-900 mt-2">{{ stats.total_tournees }}</p>
+                </div>
+                <div class="h-12 w-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-route text-blue-600 text-xl"></i>
+                </div>
+            </div>
+            <div class="mt-4 flex items-center text-sm">
+                <span class="text-green-600 font-medium">+12%</span>
+                <span class="text-gray-500 ml-2">vs mois dernier</span>
+            </div>
+        </div>
+        
+        <!-- Card 2: Tournées en cours -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-600">En cours</p>
+                    <p class="text-3xl font-bold text-gray-900 mt-2">{{ stats.tournees_en_cours }}</p>
+                </div>
+                <div class="h-12 w-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-spinner text-yellow-600 text-xl"></i>
+                </div>
+            </div>
+            <div class="mt-4 flex items-center text-sm">
+                <span class="text-gray-500">En livraison aujourd'hui</span>
+            </div>
+        </div>
+        
+        <!-- Card 3: Points livrés -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-600">Points livrés</p>
+                    <p class="text-3xl font-bold text-gray-900 mt-2">{{ stats.points_livres }}</p>
+                </div>
+                <div class="h-12 w-12 bg-green-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                </div>
+            </div>
+            <div class="mt-4 flex items-center text-sm">
+                <span class="text-gray-500">{{ stats.points_restants }} restants</span>
+            </div>
+        </div>
+        
+        <!-- Card 4: Poids total -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-600">Poids total</p>
+                    <p class="text-3xl font-bold text-gray-900 mt-2">{{ stats.poids_total }} kg</p>
+                </div>
+                <div class="h-12 w-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-weight text-purple-600 text-xl"></i>
+                </div>
+            </div>
+            <div class="mt-4 flex items-center text-sm">
+                <span class="text-gray-500">Aujourd'hui</span>
+            </div>
+        </div>
+        
+        <!-- Card 5: Chauffeurs actifs -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-600">Chauffeurs actifs</p>
+                    <p class="text-3xl font-bold text-gray-900 mt-2">{{ stats.chauffeurs_actifs }}</p>
+                </div>
+                <div class="h-12 w-12 bg-indigo-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-user-friends text-indigo-600 text-xl"></i>
+                </div>
+            </div>
+            <div class="mt-4 flex items-center text-sm">
+                <span class="text-green-600 font-medium">Tous opérationnels</span>
+            </div>
+        </div>
+        
+        <!-- Card 6: Taux de réussite -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-600">Taux de réussite</p>
+                    <p class="text-3xl font-bold text-gray-900 mt-2">98%</p>
+                </div>
+                <div class="h-12 w-12 bg-emerald-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-chart-line text-emerald-600 text-xl"></i>
+                </div>
+            </div>
+            <div class="mt-4 flex items-center text-sm">
+                <span class="text-green-600 font-medium">+2%</span>
+                <span class="text-gray-500 ml-2">vs semaine dernière</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Graphiques et activités récentes -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Graphique des livraisons -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">Livraisons cette semaine</h2>
+            <div class="h-64 flex items-end justify-between space-x-2">
+                <!-- Barres du graphique (données de test) -->
+                <div class="flex-1 flex flex-col items-center">
+                    <div class="w-full bg-green-500 rounded-t" style="height: 60%;"></div>
+                    <span class="text-xs text-gray-500 mt-2">Lun</span>
+                </div>
+                <div class="flex-1 flex flex-col items-center">
+                    <div class="w-full bg-green-500 rounded-t" style="height: 80%;"></div>
+                    <span class="text-xs text-gray-500 mt-2">Mar</span>
+                </div>
+                <div class="flex-1 flex flex-col items-center">
+                    <div class="w-full bg-green-500 rounded-t" style="height: 45%;"></div>
+                    <span class="text-xs text-gray-500 mt-2">Mer</span>
+                </div>
+                <div class="flex-1 flex flex-col items-center">
+                    <div class="w-full bg-green-500 rounded-t" style="height: 90%;"></div>
+                    <span class="text-xs text-gray-500 mt-2">Jeu</span>
+                </div>
+                <div class="flex-1 flex flex-col items-center">
+                    <div class="w-full bg-green-500 rounded-t" style="height: 70%;"></div>
+                    <span class="text-xs text-gray-500 mt-2">Ven</span>
+                </div>
+                <div class="flex-1 flex flex-col items-center">
+                    <div class="w-full bg-green-400 rounded-t" style="height: 30%;"></div>
+                    <span class="text-xs text-gray-500 mt-2">Sam</span>
+                </div>
+                <div class="flex-1 flex flex-col items-center">
+                    <div class="w-full bg-green-400 rounded-t" style="height: 20%;"></div>
+                    <span class="text-xs text-gray-500 mt-2">Dim</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Activités récentes -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">Activités récentes</h2>
+            <div class="space-y-4">
+                <div class="flex items-start space-x-3">
+                    <div class="flex-shrink-0">
+                        <div class="h-8 w-8 bg-green-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-check text-green-600 text-xs"></i>
+                        </div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-gray-900">Livraison complétée</p>
+                        <p class="text-xs text-gray-500">Point #1234 - Client ABC</p>
+                        <p class="text-xs text-gray-400 mt-1">Il y a 5 minutes</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-start space-x-3">
+                    <div class="flex-shrink-0">
+                        <div class="h-8 w-8 bg-blue-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-route text-blue-600 text-xs"></i>
+                        </div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-gray-900">Nouvelle tournée créée</p>
+                        <p class="text-xs text-gray-500">Tournée #56 - 12 points</p>
+                        <p class="text-xs text-gray-400 mt-1">Il y a 15 minutes</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-start space-x-3">
+                    <div class="flex-shrink-0">
+                        <div class="h-8 w-8 bg-yellow-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-exclamation text-yellow-600 text-xs"></i>
+                        </div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-gray-900">Retard signalé</p>
+                        <p class="text-xs text-gray-500">Point #1230 - En attente</p>
+                        <p class="text-xs text-gray-400 mt-1">Il y a 30 minutes</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-start space-x-3">
+                    <div class="flex-shrink-0">
+                        <div class="h-8 w-8 bg-purple-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-user text-purple-600 text-xs"></i>
+                        </div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-gray-900">Chauffeur assigné</p>
+                        <p class="text-xs text-gray-500">Jean Dupont - Tournée #55</p>
+                        <p class="text-xs text-gray-400 mt-1">Il y a 1 heure</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Actions rapides -->
+    <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">Actions rapides</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <a href="{{ url_for('admin.destinations_recurrentes') }}" class="flex items-center p-4 bg-green-50 rounded-lg hover:bg-green-100 transition-colors">
+                <i class="fas fa-plus-circle text-green-600 text-xl mr-3"></i>
+                <span class="font-medium text-gray-900">Nouveau point</span>
+            </a>
+            <a href="{{ url_for('admin.tournees') }}" class="flex items-center p-4 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors">
+                <i class="fas fa-route text-blue-600 text-xl mr-3"></i>
+                <span class="font-medium text-gray-900">Créer tournée</span>
+            </a>
+            <a href="{{ url_for('admin.clients') }}" class="flex items-center p-4 bg-purple-50 rounded-lg hover:bg-purple-100 transition-colors">
+                <i class="fas fa-user-plus text-purple-600 text-xl mr-3"></i>
+                <span class="font-medium text-gray-900">Nouveau client</span>
+            </a>
+            <button class="flex items-center p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                <i class="fas fa-file-export text-gray-600 text-xl mr-3"></i>
+                <span class="font-medium text-gray-900">Exporter</span>
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

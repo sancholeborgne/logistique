@@ -1,0 +1,777 @@
+{% extends "admin/base.html" %}
+
+{% block page_title %}Gestion des Destinations Récurrentes{% endblock %}
+{% block page_title_desktop %}Gestion des Destinations Récurrentes{% endblock %}
+
+{% block content %}
+<div x-data="destinationsManager()" x-init="init()" class="pb-20 md:pb-0">
+    
+    <!-- Header avec titre et boutons -->
+    <div class="bg-gradient-to-r from-green-50 to-emerald-50 rounded-2xl p-4 md:p-6 mb-4 md:mb-6 border border-green-100">
+        <div class="flex flex-col gap-4">
+            <div class="flex items-start gap-3 md:gap-4">
+                <div class="w-12 h-12 md:w-14 md:h-14 bg-gradient-to-br from-green-400 to-emerald-500 rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+                    <i class="fas fa-database text-white text-xl md:text-2xl"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <h2 class="text-lg md:text-2xl font-bold text-green-700 leading-tight">Gestion des Destinations Récurrentes</h2>
+                    <p class="text-green-600 text-xs md:text-sm mt-1" x-text="destinations.length + ' destination(s)'"></p>
+                </div>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+                <a href="{{ url_for('admin.saisie_rapide') }}" 
+                   class="flex items-center justify-center gap-2 px-4 py-2.5 bg-green-500 text-white rounded-xl hover:bg-green-600 transition-all shadow-lg font-medium text-sm md:text-base">
+                    <i class="fas fa-rocket"></i>
+                    <span>Saisie Rapide</span>
+                </a>
+                <button @click="openAddModal()" 
+                        class="flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-xl hover:from-green-600 hover:to-emerald-600 transition-all shadow-lg font-medium text-sm md:text-base">
+                    <i class="fas fa-plus"></i>
+                    <span>Nouvelle Destination</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Cartes de statistiques -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 mb-4 md:mb-6">
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 md:p-6">
+            <div class="flex items-center justify-between">
+                <div class="flex-1 min-w-0">
+                    <p class="text-xs md:text-sm text-gray-600 mb-1">Destinations totales</p>
+                    <p class="text-2xl md:text-3xl font-bold text-green-600" x-text="stats.total"></p>
+                </div>
+                <div class="w-10 h-10 md:w-12 md:h-12 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0 ml-3">
+                    <i class="fas fa-map-marker-alt text-green-600 text-lg md:text-xl"></i>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 md:p-6">
+            <div class="flex items-center justify-between">
+                <div class="flex-1 min-w-0">
+                    <p class="text-xs md:text-sm text-gray-600 mb-1">Destinations actives</p>
+                    <p class="text-2xl md:text-3xl font-bold text-green-600" x-text="stats.actives"></p>
+                </div>
+                <div class="w-10 h-10 md:w-12 md:h-12 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0 ml-3">
+                    <i class="fas fa-check-circle text-green-600 text-lg md:text-xl"></i>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 md:p-6 sm:col-span-2 lg:col-span-1">
+            <div class="flex items-center justify-between">
+                <div class="flex-1 min-w-0">
+                    <p class="text-xs md:text-sm text-gray-600 mb-1">Clients logistiques</p>
+                    <p class="text-2xl md:text-3xl font-bold text-green-600" x-text="stats.clients_logistiques"></p>
+                </div>
+                <div class="w-10 h-10 md:w-12 md:h-12 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0 ml-3">
+                    <i class="fas fa-building text-green-600 text-lg md:text-xl"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Barre de recherche -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-3 md:p-4 mb-4 md:mb-6">
+        <div class="flex items-center gap-2 md:gap-3">
+            <i class="fas fa-search text-gray-400 flex-shrink-0"></i>
+            <input type="text" 
+                   x-model="searchQuery" 
+                   @input.debounce.300ms="loadDestinations()"
+                   placeholder="Rechercher une destination..."
+                   class="flex-1 border-none outline-none text-gray-700 placeholder-gray-400 text-sm md:text-base min-w-0">
+        </div>
+    </div>
+    
+    <!-- Liste des destinations -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <!-- Loading -->
+        <div x-show="loading" class="p-12 text-center">
+            <i class="fas fa-spinner fa-spin text-3xl text-green-500 mb-4"></i>
+            <p class="text-gray-500">Chargement des destinations...</p>
+        </div>
+        
+        <!-- Liste vide -->
+        <div x-show="!loading && destinations.length === 0" class="p-12 text-center">
+            <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="fas fa-map-marker-alt text-3xl text-gray-400"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-gray-700 mb-2">Aucune destination trouvée</h3>
+            <p class="text-gray-500 mb-6">Commencez par ajouter votre première destination</p>
+            <button @click="openAddModal()" class="inline-flex items-center gap-2 bg-green-500 text-white px-6 py-3 rounded-xl hover:bg-green-600 transition-colors">
+                <i class="fas fa-plus"></i>
+                Ajouter une destination
+            </button>
+        </div>
+        
+        <!-- Version Desktop - Tableau -->
+        <div x-show="!loading && destinations.length > 0" class="hidden lg:block overflow-x-auto">
+            <table class="w-full min-w-[1200px]">
+                <thead>
+                    <tr class="bg-gray-50 border-b border-gray-200">
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide min-w-[180px]">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-tag text-gray-400"></i>
+                                <span>Nom Usuel</span>
+                            </div>
+                        </th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide min-w-[150px]">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-building text-gray-400"></i>
+                                <span>Client</span>
+                            </div>
+                        </th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide min-w-[250px]">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-route text-gray-400"></i>
+                                <span>Expéditeur → Destinataire</span>
+                            </div>
+                        </th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide min-w-[120px]">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-map-pin text-gray-400"></i>
+                                <span>Code Postal</span>
+                            </div>
+                        </th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide min-w-[200px]">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-calendar-week text-gray-400"></i>
+                                <span>Jours Habituels</span>
+                            </div>
+                        </th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide min-w-[100px]">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-chart-line text-gray-400"></i>
+                                <span>Moyennes</span>
+                            </div>
+                        </th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide min-w-[100px]">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-info-circle text-gray-400"></i>
+                                <span>Statut</span>
+                            </div>
+                        </th>
+                        <th class="px-4 py-3 text-right text-xs font-semibold text-gray-600 uppercase tracking-wide min-w-[120px]">
+                            <div class="flex items-center gap-2 justify-end">
+                                <i class="fas fa-cog text-gray-400"></i>
+                                <span>Actions</span>
+                            </div>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="dest in destinations" :key="dest.id">
+                        <tr class="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                            <td class="px-4 py-3">
+                                <span class="font-semibold text-gray-800" x-text="dest.nom_usuel"></span>
+                            </td>
+                            <td class="px-4 py-3">
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700">
+                                    <span x-text="dest.client_name"></span>
+                                </span>
+                            </td>
+                            <td class="px-4 py-3">
+                                <span class="text-gray-700" x-text="dest.client_name + ' → ' + dest.nom_destinataire"></span>
+                            </td>
+                            <td class="px-4 py-3">
+                                <span class="text-gray-700" x-text="dest.code_postal"></span>
+                            </td>
+                            <td class="px-4 py-3">
+                                <div class="flex flex-wrap gap-1">
+                                    <template x-for="jour in dest.jours_habituels" :key="jour">
+                                        <span class="px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-xs" 
+                                              x-text="jour === 'lun' ? 'Lun' : jour === 'mar' ? 'Mar' : jour === 'mer' ? 'Mer' : jour === 'jeu' ? 'Jeu' : jour === 'ven' ? 'Ven' : jour === 'sam' ? 'Sam' : 'Dim'"></span>
+                                    </template>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3">
+                                <span class="text-gray-500 text-xs">-</span>
+                            </td>
+                            <td class="px-4 py-3">
+                                <span :class="dest.is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'"
+                                      class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium">
+                                    <i :class="dest.is_active ? 'fas fa-check-circle' : 'fas fa-archive'" class="mr-1"></i>
+                                    <span x-text="dest.is_active ? 'ACTIF' : 'ARCHIVÉ'" class="uppercase"></span>
+                                </span>
+                            </td>
+                            <td class="px-4 py-3">
+                                <div class="flex items-center gap-2 justify-end">
+                                    <button @click="editDestination(dest)" 
+                                            class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Modifier">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button @click="archiveDestination(dest)" 
+                                            :class="dest.is_active ? 'text-orange-600 hover:bg-orange-50' : 'text-green-600 hover:bg-green-50'"
+                                            class="p-2 rounded-lg transition-colors" 
+                                            :title="dest.is_active ? 'Archiver' : 'Réactiver'">
+                                        <i :class="dest.is_active ? 'fas fa-archive' : 'fas fa-undo'"></i>
+                                    </button>
+                                    <button @click="confirmDelete(dest)" 
+                                            class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Supprimer">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Version Mobile - Cartes -->
+        <div x-show="!loading && destinations.length > 0" class="lg:hidden space-y-3">
+            <template x-for="dest in destinations" :key="dest.id">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 hover:shadow-md transition-all">
+                    <div class="mb-3">
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                            <h3 class="font-semibold text-gray-800 text-sm flex-1 min-w-0 truncate" :title="dest.nom_usuel" x-text="dest.nom_usuel"></h3>
+                            <div class="flex flex-col items-end gap-1.5 flex-shrink-0">
+                                <span :class="dest.is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'"
+                                      class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap">
+                                    <i :class="dest.is_active ? 'fas fa-check-circle' : 'fas fa-archive'" class="mr-1 text-xs"></i>
+                                    <span x-text="dest.is_active ? 'ACTIF' : 'ARCHIVÉ'"></span>
+                                </span>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700 whitespace-nowrap">
+                                    <span class="truncate max-w-[100px]" :title="dest.client_name" x-text="dest.client_name"></span>
+                                </span>
+                            </div>
+                        </div>
+                        <p class="text-xs text-gray-600 mb-2 line-clamp-2" :title="dest.client_name + ' → ' + dest.nom_destinataire" x-text="dest.client_name + ' → ' + dest.nom_destinataire"></p>
+                        <div class="flex items-center gap-1.5 mb-2">
+                            <i class="fas fa-map-pin text-gray-400 text-xs flex-shrink-0"></i>
+                            <span class="text-xs text-gray-600 truncate" :title="dest.code_postal + (dest.ville ? ' ' + dest.ville : '')" x-text="dest.code_postal + (dest.ville ? ' ' + dest.ville : '')"></span>
+                        </div>
+                        <div class="flex flex-wrap gap-1">
+                            <template x-for="jour in dest.jours_habituels" :key="jour">
+                                <span class="px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded text-xs font-medium" 
+                                      x-text="jour === 'lun' ? 'Lun' : jour === 'mar' ? 'Mar' : jour === 'mer' ? 'Mer' : jour === 'jeu' ? 'Jeu' : jour === 'ven' ? 'Ven' : jour === 'sam' ? 'Sam' : 'Dim'"></span>
+                            </template>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center gap-2 pt-3 border-t border-gray-100">
+                        <button @click="editDestination(dest)" 
+                                class="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs md:text-sm text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors font-medium">
+                            <i class="fas fa-edit text-xs"></i>
+                            <span>Modifier</span>
+                        </button>
+                        <button @click="archiveDestination(dest)" 
+                                :class="dest.is_active ? 'text-orange-600 bg-orange-50 hover:bg-orange-100' : 'text-green-600 bg-green-50 hover:bg-green-100'"
+                                class="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs md:text-sm rounded-lg transition-colors font-medium">
+                            <i :class="dest.is_active ? 'fas fa-archive' : 'fas fa-undo'" class="text-xs"></i>
+                            <span class="truncate" x-text="dest.is_active ? 'Archiver' : 'Réactiver'"></span>
+                        </button>
+                        <button @click="confirmDelete(dest)" 
+                                class="p-2 text-red-600 bg-red-50 rounded-lg hover:bg-red-100 transition-colors flex-shrink-0">
+                            <i class="fas fa-trash text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+    
+    <!-- Modal Ajout/Modification Destination -->
+    <div x-show="showModal" 
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition ease-in duration-200"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
+         class="fixed inset-0 z-50 flex items-center justify-center p-2 md:p-4 bg-black/50 overflow-y-auto"
+         @click.self="showModal = false">
+        
+        <div x-show="showModal"
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0 scale-95"
+             x-transition:enter-end="opacity-100 scale-100"
+             x-transition:leave="transition ease-in duration-200"
+             x-transition:leave-start="opacity-100 scale-100"
+             x-transition:leave-end="opacity-0 scale-95"
+             class="bg-white rounded-xl md:rounded-2xl shadow-2xl w-full max-w-4xl my-4 md:my-8 overflow-hidden flex flex-col max-h-[95vh] md:max-h-[90vh]">
+            
+            <!-- Header Modal -->
+            <div class="flex items-center justify-between px-4 md:px-6 py-3 md:py-4 border-b border-gray-200 bg-gray-50">
+                <h3 class="text-lg md:text-xl font-bold text-gray-800 truncate pr-2" x-text="editingDestination ? 'Modifier la Destination' : 'Nouvelle Destination Récurrente'"></h3>
+                <button @click="showModal = false" class="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center text-gray-500 hover:bg-gray-100 rounded-xl transition-colors flex-shrink-0">
+                    <i class="fas fa-times text-lg md:text-xl"></i>
+                </button>
+            </div>
+            
+            <!-- Body Modal -->
+            <div class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 md:space-y-6">
+                <!-- Informations générales -->
+                <div>
+                    <h4 class="font-semibold text-gray-800 mb-4">Informations générales</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">
+                                Client <span class="text-red-500">*</span>
+                            </label>
+                            <select x-model="form.client_id" required
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                                <option value="">Sélectionner un client</option>
+                                <template x-for="client in clients" :key="client.id">
+                                    <option :value="client.id" x-text="client.name"></option>
+                                </template>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">
+                                Nom Usuel <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" x-model="form.nom_usuel" required
+                                   placeholder="Ex: CARREFOUR PARIS 15"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Code Interne</label>
+                            <input type="text" x-model="form.code_interne"
+                                   placeholder="Code référence client"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Informations Destinataire -->
+                <div>
+                    <h4 class="font-semibold text-gray-800 mb-4 text-green-600">Informations Destinataire</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">
+                                Nom Destinataire <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" x-model="form.nom_destinataire" required
+                                   placeholder="Nom du destinataire"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">
+                                Adresse Destinataire <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" x-model="form.adresse_destinataire" required
+                                   placeholder="Adresse complète"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">
+                                Code Postal <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" x-model="form.code_postal" required
+                                   placeholder="75000"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Ville</label>
+                            <input type="text" x-model="form.ville"
+                                   placeholder="Paris"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Contact</label>
+                            <input type="text" x-model="form.contact"
+                                   placeholder="Nom du contact"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Téléphone</label>
+                            <input type="tel" x-model="form.telephone"
+                                   placeholder="01 23 45 67 89"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Informations de livraison -->
+                <div>
+                    <h4 class="font-semibold text-gray-800 mb-4">Informations de livraison</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Zone de livraison</label>
+                            <input type="text" x-model="form.zone_livraison"
+                                   placeholder="Ex: Paris, Banlieue"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Horaires de livraison</label>
+                            <div class="flex items-center gap-2">
+                                <input type="time" x-model="form.horaire_debut"
+                                       class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                                <span class="text-gray-500 font-medium">-</span>
+                                <input type="time" x-model="form.horaire_fin"
+                                       class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Instructions spéciales</label>
+                        <textarea x-model="form.instructions_speciales" rows="3"
+                                  placeholder="Instructions particulières pour cette destination"
+                                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"></textarea>
+                    </div>
+                </div>
+                
+                <!-- Jours habituels -->
+                <div>
+                    <h4 class="font-semibold text-gray-800 mb-4">Jours Habituels</h4>
+                    <div class="flex flex-wrap gap-2">
+                        <template x-for="jour in ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim']" :key="jour">
+                            <button type="button" @click="toggleJour(jour)"
+                                    :class="form.jours_habituels.includes(jour) ? 'bg-green-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
+                                    class="px-4 py-2 rounded-lg font-medium transition-colors"
+                                    x-text="jour === 'lun' ? 'Lundi' : jour === 'mar' ? 'Mardi' : jour === 'mer' ? 'Mercredi' : jour === 'jeu' ? 'Jeudi' : jour === 'ven' ? 'Vendredi' : jour === 'sam' ? 'Samedi' : 'Dimanche'">
+                            </button>
+                        </template>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Footer Modal -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 sm:gap-4 px-4 md:px-6 py-3 md:py-4 border-t border-gray-200 bg-gray-50">
+                <button type="button" @click="showModal = false"
+                        class="w-full sm:w-auto px-4 md:px-6 py-2.5 md:py-3 bg-gray-500 text-white rounded-xl hover:bg-gray-600 transition-colors font-medium text-sm md:text-base">
+                    Annuler
+                </button>
+                <button type="button" @click="saveDestination()"
+                        class="w-full sm:w-auto px-4 md:px-6 py-2.5 md:py-3 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-xl hover:from-green-600 hover:to-emerald-600 transition-all font-medium text-sm md:text-base">
+                    <i class="fas fa-save mr-2"></i>
+                    Enregistrer
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal Confirmation Suppression -->
+    <div x-show="showDeleteModal" 
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition ease-in duration-200"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+         @click.self="showDeleteModal = false">
+        
+        <div class="bg-white rounded-xl md:rounded-2xl shadow-2xl w-full max-w-md p-4 md:p-6">
+            <div class="text-center">
+                <div class="w-12 h-12 md:w-16 md:h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-3 md:mb-4">
+                    <i class="fas fa-exclamation-triangle text-2xl md:text-3xl text-red-500"></i>
+                </div>
+                <h3 class="text-lg md:text-xl font-bold text-gray-800 mb-2">Confirmer la suppression</h3>
+                <p class="text-sm md:text-base text-gray-600 mb-4 md:mb-6">Êtes-vous sûr de vouloir supprimer la destination <strong x-text="destinationToDelete?.nom_usuel"></strong> ? Cette action est irréversible.</p>
+                <div class="flex flex-col sm:flex-row gap-2 sm:gap-4">
+                    <button @click="showDeleteModal = false" class="flex-1 px-4 py-2.5 md:py-3 bg-gray-200 text-gray-700 rounded-xl hover:bg-gray-300 transition-colors font-medium text-sm md:text-base">
+                        Annuler
+                    </button>
+                    <button @click="deleteDestination()" class="flex-1 px-4 py-2.5 md:py-3 bg-red-500 text-white rounded-xl hover:bg-red-600 transition-colors font-medium text-sm md:text-base">
+                        Supprimer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Notifications Toast -->
+    <div x-show="toast.show" 
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0 translate-y-2"
+         x-transition:enter-end="opacity-100 translate-y-0"
+         x-transition:leave="transition ease-in duration-200"
+         x-transition:leave-start="opacity-100 translate-y-0"
+         x-transition:leave-end="opacity-0 translate-y-2"
+         :class="toast.type === 'success' ? 'bg-green-500' : 'bg-red-500'"
+         class="fixed bottom-24 md:bottom-6 right-6 px-6 py-4 rounded-xl text-white shadow-lg z-50 flex items-center gap-3">
+        <i :class="toast.type === 'success' ? 'fas fa-check-circle' : 'fas fa-exclamation-circle'"></i>
+        <span x-text="toast.message"></span>
+    </div>
+</div>
+
+<script>
+function destinationsManager() {
+    return {
+        // États
+        loading: false,
+        destinations: [],
+        clients: [],
+        
+        // Formulaire
+        showModal: false,
+        editingDestination: null,
+        form: {
+            client_id: '',
+            nom_usuel: '',
+            code_interne: '',
+            nom_destinataire: '',
+            adresse_destinataire: '',
+            code_postal: '',
+            ville: '',
+            contact: '',
+            telephone: '',
+            zone_livraison: '',
+            horaire_debut: '',
+            horaire_fin: '',
+            instructions_speciales: '',
+            jours_habituels: []
+        },
+        
+        // Recherche
+        searchQuery: '',
+        
+        // Stats
+        stats: {
+            total: 0,
+            actives: 0,
+            clients_logistiques: 0
+        },
+        
+        // Modal suppression
+        showDeleteModal: false,
+        destinationToDelete: null,
+        
+        // Toast
+        toast: {
+            show: false,
+            message: '',
+            type: 'success'
+        },
+        
+        // Initialisation
+        async init() {
+            await Promise.all([
+                this.loadClients(),
+                this.loadDestinations()
+            ]);
+        },
+        
+        // Charger les clients
+        async loadClients() {
+            try {
+                const response = await fetch('/admin/api/clients?status=active');
+                const data = await response.json();
+                if (data.success) {
+                    this.clients = data.clients;
+                }
+            } catch (error) {
+                console.error('Erreur chargement clients:', error);
+            }
+        },
+        
+        // Charger les destinations
+        async loadDestinations() {
+            this.loading = true;
+            try {
+                const params = new URLSearchParams({
+                    status: 'all',
+                    search: this.searchQuery
+                });
+                
+                const response = await fetch(`/admin/api/destinations-recurrentes?${params}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.destinations = data.destinations;
+                    this.updateStats();
+                }
+            } catch (error) {
+                console.error('Erreur chargement destinations:', error);
+                this.showToast('Erreur lors du chargement des destinations', 'error');
+            } finally {
+                this.loading = false;
+            }
+        },
+        
+        // Mettre à jour les statistiques
+        updateStats() {
+            this.stats.total = this.destinations.length;
+            this.stats.actives = this.destinations.filter(d => d.is_active).length;
+            
+            // Compter les clients logistiques uniques
+            const clientsLogistiques = new Set(
+                this.destinations
+                    .filter(d => d.is_active)
+                    .map(d => d.client_id)
+            );
+            this.stats.clients_logistiques = clientsLogistiques.size;
+        },
+        
+        // Ouvrir modal ajout
+        openAddModal() {
+            this.editingDestination = null;
+            this.resetForm();
+            this.showModal = true;
+        },
+        
+        // Éditer une destination
+        editDestination(dest) {
+            this.editingDestination = dest;
+            
+            // Parser les horaires depuis le format "HH:MM-HH:MM"
+            let horaire_debut = '';
+            let horaire_fin = '';
+            if (dest.horaires_livraison) {
+                const parts = dest.horaires_livraison.split('-');
+                if (parts.length === 2) {
+                    horaire_debut = parts[0].trim();
+                    horaire_fin = parts[1].trim();
+                }
+            }
+            
+            this.form = {
+                client_id: dest.client_id,
+                nom_usuel: dest.nom_usuel,
+                code_interne: dest.code_interne || '',
+                nom_destinataire: dest.nom_destinataire,
+                adresse_destinataire: dest.adresse_destinataire,
+                code_postal: dest.code_postal,
+                ville: dest.ville || '',
+                contact: dest.contact || '',
+                telephone: dest.telephone || '',
+                zone_livraison: dest.zone_livraison || '',
+                horaire_debut: horaire_debut,
+                horaire_fin: horaire_fin,
+                instructions_speciales: dest.instructions_speciales || '',
+                jours_habituels: [...(dest.jours_habituels || [])]
+            };
+            this.showModal = true;
+        },
+        
+        // Réinitialiser le formulaire
+        resetForm() {
+            this.form = {
+                client_id: '',
+                nom_usuel: '',
+                code_interne: '',
+                nom_destinataire: '',
+                adresse_destinataire: '',
+                code_postal: '',
+                ville: '',
+                contact: '',
+                telephone: '',
+                zone_livraison: '',
+                horaire_debut: '',
+                horaire_fin: '',
+                instructions_speciales: '',
+                jours_habituels: []
+            };
+        },
+        
+        // Toggle jour habituel
+        toggleJour(jour) {
+            const index = this.form.jours_habituels.indexOf(jour);
+            if (index > -1) {
+                this.form.jours_habituels.splice(index, 1);
+            } else {
+                this.form.jours_habituels.push(jour);
+            }
+        },
+        
+        // Sauvegarder la destination
+        async saveDestination() {
+            try {
+                const url = this.editingDestination 
+                    ? `/admin/api/destinations-recurrentes/${this.editingDestination.id}`
+                    : '/admin/api/destinations-recurrentes';
+                
+                const method = this.editingDestination ? 'PUT' : 'POST';
+                
+                // Formater les horaires en "HH:MM-HH:MM"
+                const horaires_livraison = (this.form.horaire_debut && this.form.horaire_fin) 
+                    ? `${this.form.horaire_debut}-${this.form.horaire_fin}` 
+                    : '';
+                
+                // Préparer les données à envoyer
+                const dataToSend = {
+                    ...this.form,
+                    horaires_livraison: horaires_livraison
+                };
+                delete dataToSend.horaire_debut;
+                delete dataToSend.horaire_fin;
+                
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(dataToSend)
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.showToast(data.message, 'success');
+                    this.showModal = false;
+                    this.loadDestinations();
+                } else {
+                    this.showToast(data.error || 'Erreur lors de la sauvegarde', 'error');
+                }
+            } catch (error) {
+                console.error('Erreur sauvegarde:', error);
+                this.showToast('Erreur lors de la sauvegarde', 'error');
+            }
+        },
+        
+        // Archiver/Désarchiver
+        async archiveDestination(dest) {
+            try {
+                const response = await fetch(`/admin/api/destinations-recurrentes/${dest.id}/archive`, {
+                    method: 'POST'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.showToast(data.message, 'success');
+                    this.loadDestinations();
+                } else {
+                    this.showToast(data.error || 'Erreur', 'error');
+                }
+            } catch (error) {
+                console.error('Erreur archivage:', error);
+                this.showToast('Erreur lors de l\'archivage', 'error');
+            }
+        },
+        
+        // Confirmer suppression
+        confirmDelete(dest) {
+            this.destinationToDelete = dest;
+            this.showDeleteModal = true;
+        },
+        
+        // Supprimer une destination
+        async deleteDestination() {
+            if (!this.destinationToDelete) return;
+            
+            try {
+                const response = await fetch(`/admin/api/destinations-recurrentes/${this.destinationToDelete.id}`, {
+                    method: 'DELETE'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.showToast(data.message, 'success');
+                    this.loadDestinations();
+                } else {
+                    this.showToast(data.error || 'Erreur', 'error');
+                }
+            } catch (error) {
+                console.error('Erreur suppression:', error);
+                this.showToast('Erreur lors de la suppression', 'error');
+            } finally {
+                this.showDeleteModal = false;
+                this.destinationToDelete = null;
+            }
+        },
+        
+        // Afficher un toast
+        showToast(message, type = 'success') {
+            this.toast = { show: true, message, type };
+            setTimeout(() => {
+                this.toast.show = false;
+            }, 3000);
+        }
+    }
+}
+</script>
+{% endblock %}
+

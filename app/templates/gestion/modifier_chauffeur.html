@@ -1,0 +1,311 @@
+{% extends "gestion/base.html" %}
+
+{% block page_title %}Modifier chauffeur{% endblock %}
+{% block page_title_desktop %}Modifier chauffeur{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 md:p-8">
+        <h2 class="text-2xl font-bold text-gray-900 mb-6 text-center">Modifier chauffeur</h2>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="mb-4 p-4 rounded-lg {% if category == 'error' %}bg-red-50 text-red-800 border border-red-200{% elif category == 'success' %}bg-green-50 text-green-800 border border-green-200{% else %}bg-blue-50 text-blue-800 border border-blue-200{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <form method="POST" enctype="multipart/form-data" class="space-y-6">
+            <!-- Informations personnelles -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="first_name" class="block text-sm font-medium text-gray-700 mb-2">
+                        Prénom :
+                    </label>
+                    <input type="text" 
+                           id="first_name" 
+                           name="first_name" 
+                           required
+                           value="{{ driver.first_name }}"
+                           placeholder="Prénom"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                </div>
+                
+                <div>
+                    <label for="last_name" class="block text-sm font-medium text-gray-700 mb-2">
+                        Nom :
+                    </label>
+                    <input type="text" 
+                           id="last_name" 
+                           name="last_name" 
+                           required
+                           value="{{ driver.last_name }}"
+                           placeholder="Nom"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                </div>
+                
+                <div>
+                    <label for="email" class="block text-sm font-medium text-gray-700 mb-2">
+                        Email :
+                    </label>
+                    <input type="email" 
+                           id="email" 
+                           name="email" 
+                           required
+                           value="{{ driver.user.email }}"
+                           placeholder="badr@gpslogistic.fr"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                </div>
+                
+                <div>
+                    <label for="phone" class="block text-sm font-medium text-gray-700 mb-2">
+                        Téléphone :
+                    </label>
+                    <input type="tel" 
+                           id="phone" 
+                           name="phone"
+                           value="{{ driver.phone or '' }}"
+                           placeholder="Téléphone"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                </div>
+            </div>
+            
+            <!-- Documents avec dates -->
+            <div class="space-y-6">
+                <!-- Permis -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="license_file" class="block text-sm font-medium text-gray-700 mb-2">
+                            Permis :
+                        </label>
+                        <div class="flex items-center">
+                            <input type="file" 
+                                   id="license_file" 
+                                   name="license_file"
+                                   accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
+                                   class="hidden"
+                                   onchange="updateFileName(this, 'license_file_label')">
+                            <label for="license_file" 
+                                   class="flex-1 px-4 py-2 border border-gray-300 rounded-l-lg bg-white cursor-pointer hover:bg-gray-50 transition-colors text-sm">
+                                <span id="license_file_label">{% if driver.license_file %}{{ driver.license_file }}{% else %}Choisir un fichier{% endif %}</span>
+                            </label>
+                            <span class="px-4 py-2 bg-gray-100 border border-l-0 border-gray-300 rounded-r-lg text-sm text-gray-500">
+                                {% if driver.license_file %}Fichier existant{% else %}Aucun fichier choisi{% endif %}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="license_date" class="block text-sm font-medium text-gray-700 mb-2">
+                            Date d'obtention :
+                        </label>
+                        <div class="relative">
+                            <input type="date" 
+                                   id="license_date" 
+                                   name="license_date"
+                                   value="{{ driver.license_date.strftime('%Y-%m-%d') if driver.license_date else '' }}"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                            <i class="fas fa-calendar absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- FCO -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="fco_file" class="block text-sm font-medium text-gray-700 mb-2">
+                            FCO :
+                        </label>
+                        <div class="flex items-center">
+                            <input type="file" 
+                                   id="fco_file" 
+                                   name="fco_file"
+                                   accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
+                                   class="hidden"
+                                   onchange="updateFileName(this, 'fco_file_label')">
+                            <label for="fco_file" 
+                                   class="flex-1 px-4 py-2 border border-gray-300 rounded-l-lg bg-white cursor-pointer hover:bg-gray-50 transition-colors text-sm">
+                                <span id="fco_file_label">{% if driver.fco_file %}{{ driver.fco_file }}{% else %}Choisir un fichier{% endif %}</span>
+                            </label>
+                            <span class="px-4 py-2 bg-gray-100 border border-l-0 border-gray-300 rounded-r-lg text-sm text-gray-500">
+                                {% if driver.fco_file %}Fichier existant{% else %}Aucun fichier choisi{% endif %}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="fco_date" class="block text-sm font-medium text-gray-700 mb-2">
+                            Date FCO :
+                        </label>
+                        <div class="relative">
+                            <input type="date" 
+                                   id="fco_date" 
+                                   name="fco_date"
+                                   value="{{ driver.fco_date.strftime('%Y-%m-%d') if driver.fco_date else '' }}"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                            <i class="fas fa-calendar absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Pièce d'identité -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="id_document_file" class="block text-sm font-medium text-gray-700 mb-2">
+                            Pièce d'identité :
+                        </label>
+                        <div class="flex items-center">
+                            <input type="file" 
+                                   id="id_document_file" 
+                                   name="id_document_file"
+                                   accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
+                                   class="hidden"
+                                   onchange="updateFileName(this, 'id_document_file_label')">
+                            <label for="id_document_file" 
+                                   class="flex-1 px-4 py-2 border border-gray-300 rounded-l-lg bg-white cursor-pointer hover:bg-gray-50 transition-colors text-sm">
+                                <span id="id_document_file_label">{% if driver.id_document_file %}{{ driver.id_document_file }}{% else %}Choisir un fichier{% endif %}</span>
+                            </label>
+                            <span class="px-4 py-2 bg-gray-100 border border-l-0 border-gray-300 rounded-r-lg text-sm text-gray-500">
+                                {% if driver.id_document_file %}Fichier existant{% else %}Aucun fichier choisi{% endif %}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="id_validity_date" class="block text-sm font-medium text-gray-700 mb-2">
+                            Date validité ID :
+                        </label>
+                        <div class="relative">
+                            <input type="date" 
+                                   id="id_validity_date" 
+                                   name="id_validity_date"
+                                   value="{{ driver.id_validity_date.strftime('%Y-%m-%d') if driver.id_validity_date else '' }}"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                            <i class="fas fa-calendar absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Carte Vitale -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="health_card_file" class="block text-sm font-medium text-gray-700 mb-2">
+                            Carte Vitale :
+                        </label>
+                        <div class="flex items-center">
+                            <input type="file" 
+                                   id="health_card_file" 
+                                   name="health_card_file"
+                                   accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
+                                   class="hidden"
+                                   onchange="updateFileName(this, 'health_card_file_label')">
+                            <label for="health_card_file" 
+                                   class="flex-1 px-4 py-2 border border-gray-300 rounded-l-lg bg-white cursor-pointer hover:bg-gray-50 transition-colors text-sm">
+                                <span id="health_card_file_label">{% if driver.health_card_file %}{{ driver.health_card_file }}{% else %}Choisir un fichier{% endif %}</span>
+                            </label>
+                            <span class="px-4 py-2 bg-gray-100 border border-l-0 border-gray-300 rounded-r-lg text-sm text-gray-500">
+                                {% if driver.health_card_file %}Fichier existant{% else %}Aucun fichier choisi{% endif %}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="birth_date" class="block text-sm font-medium text-gray-700 mb-2">
+                            Date de naissance :
+                        </label>
+                        <div class="relative">
+                            <input type="date" 
+                                   id="birth_date" 
+                                   name="birth_date"
+                                   value="{{ driver.birth_date.strftime('%Y-%m-%d') if driver.birth_date else '' }}"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                            <i class="fas fa-calendar absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Véhicule et Adresse -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="assigned_vehicle" class="block text-sm font-medium text-gray-700 mb-2">
+                        Véhicule attribué :
+                    </label>
+                    <input type="text" 
+                           id="assigned_vehicle" 
+                           name="assigned_vehicle"
+                           value="{{ driver.assigned_vehicle or '' }}"
+                           placeholder="Véhicule"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                </div>
+                
+                <div>
+                    <label for="address" class="block text-sm font-medium text-gray-700 mb-2">
+                        Adresse :
+                    </label>
+                    <input type="text" 
+                           id="address" 
+                           name="address"
+                           value="{{ driver.address or '' }}"
+                           placeholder="Adresse"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                </div>
+            </div>
+            
+            <!-- Justificatif de domicile -->
+            <div>
+                <label for="proof_of_residence_file" class="block text-sm font-medium text-gray-700 mb-2">
+                    Justificatif de domicile :
+                </label>
+                <div class="flex items-center">
+                    <input type="file" 
+                           id="proof_of_residence_file" 
+                           name="proof_of_residence_file"
+                           accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
+                           class="hidden"
+                           onchange="updateFileName(this, 'proof_of_residence_file_label')">
+                    <label for="proof_of_residence_file" 
+                           class="flex-1 px-4 py-2 border border-gray-300 rounded-l-lg bg-white cursor-pointer hover:bg-gray-50 transition-colors text-sm">
+                        <span id="proof_of_residence_file_label">{% if driver.proof_of_residence_file %}{{ driver.proof_of_residence_file }}{% else %}Choisir un fichier{% endif %}</span>
+                    </label>
+                    <span class="px-4 py-2 bg-gray-100 border border-l-0 border-gray-300 rounded-r-lg text-sm text-gray-500">
+                        {% if driver.proof_of_residence_file %}Fichier existant{% else %}Aucun fichier choisi{% endif %}
+                    </span>
+                </div>
+            </div>
+            
+            <!-- Boutons -->
+            <div class="flex flex-col sm:flex-row gap-4 pt-4">
+                <button type="submit" 
+                        class="flex-1 bg-green-500 text-white py-3 rounded-lg font-semibold hover:bg-green-600 transition-colors shadow-md hover:shadow-lg">
+                    <i class="fas fa-save mr-2"></i>Enregistrer les modifications
+                </button>
+                <a href="{{ url_for('gestion.chauffeurs') }}" 
+                   class="flex-1 sm:flex-none px-6 py-3 bg-gray-100 text-gray-700 rounded-lg font-semibold hover:bg-gray-200 transition-colors text-center">
+                    Annuler
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function updateFileName(input, labelId) {
+    const label = document.getElementById(labelId);
+    if (input.files && input.files[0]) {
+        label.textContent = input.files[0].name;
+        const nextSpan = label.nextElementSibling;
+        if (nextSpan) {
+            nextSpan.textContent = 'Fichier choisi';
+            nextSpan.classList.remove('text-gray-500');
+            nextSpan.classList.add('text-green-600');
+        }
+    }
+}
+</script>
+{% endblock %}
+
+
